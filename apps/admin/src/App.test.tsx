@@ -41,6 +41,8 @@ function account(overrides: Partial<AccountDetail> = {}): AccountDetail {
     ],
     users: { active: 1, invited: 0, deactivated: 0 },
     shipments: 12,
+    shipmentsLast30Days: 9,
+    lastCustomerSignInAt: '2026-12-17T15:00:00.000Z',
     ...overrides,
   };
 }
@@ -98,7 +100,11 @@ function fakeApi(opts: { signedIn?: boolean; mailFails?: boolean } = {}) {
       return json(204, null);
     }
     if (route === 'GET /api/accounts') {
-      const items = [...accounts.values()].map((a) => ({ ...a, activeUsers: a.users.active }));
+      const items = [...accounts.values()].map((a) => ({
+        ...a,
+        activeUsers: a.users.active,
+        invitedUsers: a.users.invited,
+      }));
       return json(200, { items });
     }
     if (route === 'GET /api/accounts/slug-check') {
@@ -261,6 +267,10 @@ describe('staff sign-in', () => {
     expect(await screen.findByRole('heading', { name: 'Customer accounts' })).toBeInTheDocument();
     expect(await screen.findByRole('link', { name: 'Globex' })).toBeInTheDocument();
     expect(screen.getByText('GLOBEX01')).toBeInTheDocument();
+    const row = screen.getByRole('link', { name: 'Globex' }).closest('tr')!;
+    expect(within(row).getByText('1 active')).toBeInTheDocument();
+    expect(within(row).getByText('9')).toBeInTheDocument();
+    expect(within(row).getByText(/Dec 17, 2026/)).toBeInTheDocument();
   });
 });
 
@@ -275,8 +285,9 @@ describe('creating an account', () => {
     expect(
       await screen.findByText('Available: https://acme-foods-inc.portal.test'),
     ).toBeInTheDocument();
-    const preview = screen.getByRole('figure', { name: 'Sign-in page preview' });
-    expect(within(preview).getByText('Acme Foods, Inc.')).toBeInTheDocument();
+    const preview = screen.getByRole('figure', { name: 'Portal preview' });
+    // Both the portal header and the sign-in page show the name until a logo is uploaded.
+    expect(within(preview).getAllByText('Acme Foods, Inc.')).toHaveLength(2);
 
     const color = screen.getByLabelText('Accent color');
     await user.clear(color);
@@ -287,6 +298,10 @@ describe('creating an account', () => {
     await user.clear(color);
     await user.type(color, '#0f766e');
     expect(screen.getByText(/Contrast with white text: 5\.\d\d:1/)).toBeInTheDocument();
+    // The header and buttons in the preview use the chosen color.
+    expect(screen.getByTestId('preview-header')).toHaveStyle({
+      backgroundColor: 'rgb(15, 118, 110)',
+    });
     await user.click(screen.getByRole('button', { name: 'Create account' }));
 
     expect(

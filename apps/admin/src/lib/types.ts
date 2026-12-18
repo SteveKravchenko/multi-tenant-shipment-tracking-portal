@@ -41,12 +41,17 @@ export interface AccountSummary {
 
 export interface AccountListItem extends AccountSummary {
   activeUsers: number;
+  invitedUsers: number;
   shipments: number;
+  shipmentsLast30Days: number;
+  lastCustomerSignInAt: string | null;
 }
 
 export interface AccountDetail extends AccountSummary {
   users: { active: number; invited: number; deactivated: number };
   shipments: number;
+  shipmentsLast30Days: number;
+  lastCustomerSignInAt: string | null;
 }
 
 export interface SlugCheck {

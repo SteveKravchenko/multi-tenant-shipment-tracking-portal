@@ -13,6 +13,9 @@ import { LogoError, MAX_LOGO_BYTES } from '../branding/logo';
 import { LOGO_HEADERS, LOGO_TYPES, storeLogo } from '../branding/logo-service';
 import { badRequest, conflict, HttpError, notFound } from '../http/errors';
 
+/** "Shipments in the last 30 days" counts loads by pickup date, like the TMS code Check. */
+const RECENT_DAYS = 30;
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const FIELD_LABELS: Record<string, string> = {
@@ -84,9 +87,12 @@ export function adminAccountRoutes(deps: AppDeps): Router {
       where: { id: accountId },
       include: { tmsCodes: { orderBy: { addedAt: 'asc' } } },
     });
-    const [users, shipments] = await Promise.all([
+    const since = new Date(Date.now() - RECENT_DAYS * 24 * 3600 * 1000);
+    const [users, shipments, recent, lastSignIn] = await Promise.all([
       db.user.groupBy({ by: ['status'], where: { accountId }, _count: { _all: true } }),
       db.shipment.count({ where: { accountId } }),
+      db.shipment.count({ where: { accountId, pickupAppointmentStart: { gte: since } } }),
+      db.user.aggregate({ where: { accountId }, _max: { lastSignInAt: true } }),
     ]);
     const count = (s: string) => users.find((u) => u.status === s)?._count._all ?? 0;
     return {
@@ -97,6 +103,8 @@ export function adminAccountRoutes(deps: AppDeps): Router {
         deactivated: count('DEACTIVATED'),
       },
       shipments,
+      shipmentsLast30Days: recent,
+      lastCustomerSignInAt: lastSignIn._max.lastSignInAt,
     };
   }
 
@@ -162,24 +170,41 @@ export function adminAccountRoutes(deps: AppDeps): Router {
       orderBy: { name: 'asc' },
     });
     const ids = accounts.map((a) => a.id);
-    const [users, shipments] = await Promise.all([
+    const since = new Date(Date.now() - RECENT_DAYS * 24 * 3600 * 1000);
+    const [users, signIns, shipments, recent] = await Promise.all([
+      db.user.groupBy({
+        by: ['accountId', 'status'],
+        where: { accountId: { in: ids }, status: { in: ['ACTIVE', 'INVITED'] } },
+        _count: { _all: true },
+      }),
       db.user.groupBy({
         by: ['accountId'],
-        where: { accountId: { in: ids }, status: 'ACTIVE' },
-        _count: { _all: true },
+        where: { accountId: { in: ids } },
+        _max: { lastSignInAt: true },
       }),
       db.shipment.groupBy({
         by: ['accountId'],
         where: { accountId: { in: ids } },
         _count: { _all: true },
       }),
+      db.shipment.groupBy({
+        by: ['accountId'],
+        where: { accountId: { in: ids }, pickupAppointmentStart: { gte: since } },
+        _count: { _all: true },
+      }),
     ]);
+    const userCount = (accountId: string, status: string) =>
+      users.find((u) => u.accountId === accountId && u.status === status)?._count._all ?? 0;
     res.json({
       items: accounts.map((a) => ({
         ...summary(a, a.tmsCodes),
-        activeUsers: users.find((u) => u.accountId === a.id)?._count._all ?? 0,
+        activeUsers: userCount(a.id, 'ACTIVE'),
+        invitedUsers: userCount(a.id, 'INVITED'),
         shipments: shipments.find((s) => s.accountId === a.id)?._count._all ?? 0,
+        shipmentsLast30Days: recent.find((s) => s.accountId === a.id)?._count._all ?? 0,
+        lastCustomerSignInAt: signIns.find((u) => u.accountId === a.id)?._max.lastSignInAt ?? null,
       })),
+      recentDays: RECENT_DAYS,
     });
   });
 

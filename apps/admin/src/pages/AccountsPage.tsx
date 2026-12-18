@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { ErrorMessage, Loading } from '../components/ErrorMessage';
 import { StatusPill } from '../components/StatusPill';
 import { api, query } from '../lib/api';
-import { plural } from '../lib/format';
+import { formatDateTime, plural } from '../lib/format';
 import { type AccountListItem } from '../lib/types';
 import { useDebounced } from '../lib/use-debounced';
 
@@ -61,15 +61,16 @@ export function AccountsPage() {
                 <th scope="col">Customer</th>
                 <th scope="col">Status</th>
                 <th scope="col">TMS codes</th>
-                <th scope="col">Active users</th>
-                <th scope="col">Shipments</th>
+                <th scope="col">Users</th>
+                <th scope="col">Shipments, 30 days</th>
+                <th scope="col">Last customer sign-in</th>
                 <th scope="col">Portal</th>
               </tr>
             </thead>
             <tbody>
               {accounts.data.items.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="empty">
+                  <td colSpan={7} className="empty">
                     {search || status ? 'No accounts match.' : 'No accounts yet.'}
                   </td>
                 </tr>
@@ -93,8 +94,12 @@ export function AccountsPage() {
                         <span className="muted">None yet</span>
                       )}
                     </td>
-                    <td>{a.activeUsers}</td>
-                    <td>{a.shipments.toLocaleString('en-US')}</td>
+                    <td>
+                      {a.activeUsers} active
+                      {a.invitedUsers ? <div className="sub">{a.invitedUsers} invited</div> : null}
+                    </td>
+                    <td>{a.shipmentsLast30Days.toLocaleString('en-US')}</td>
+                    <td className="when">{formatDateTime(a.lastCustomerSignInAt)}</td>
                     <td>
                       <a href={a.portalUrl} target="_blank" rel="noreferrer">
                         {a.portalUrl.replace(/^https?:\/\//, '')}
