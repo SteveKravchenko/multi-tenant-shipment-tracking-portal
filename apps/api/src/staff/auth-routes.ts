@@ -64,6 +64,7 @@ export function staffAuthRoutes(deps: AppDeps, sessions: StaffSessions): Router 
       google: google !== null,
       devSignIn: config.staff.devSignIn,
       domain: config.staff.domain,
+      companyName: config.companyName,
     });
   });
 

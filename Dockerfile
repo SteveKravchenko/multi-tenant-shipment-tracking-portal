@@ -21,6 +21,7 @@ COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY apps/admin/package.json apps/admin/
 COPY apps/tms-sandbox/package.json apps/tms-sandbox/
 RUN npm ci --no-audit --no-fund
 
@@ -30,7 +31,8 @@ COPY tsconfig.base.json ./
 COPY packages packages
 COPY apps apps
 RUN npm run build -w @portal/api \
-  && npm run build -w @portal/web
+  && npm run build -w @portal/web \
+  && npm run build -w @portal/admin
 
 # ---- TMS sandbox (local development and CI only; never deployed) ----
 FROM build AS tms-sandbox
@@ -45,6 +47,7 @@ COPY package.json package-lock.json ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
+COPY apps/admin/package.json apps/admin/
 COPY apps/tms-sandbox/package.json apps/tms-sandbox/
 RUN npm ci --omit=dev --workspace @portal/api --no-audit --no-fund \
   && mkdir -p apps/api/node_modules
@@ -66,6 +69,7 @@ COPY --from=build /app/node_modules/.prisma node_modules/.prisma
 COPY --from=build /app/apps/api/prisma apps/api/prisma
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
+COPY --from=build /app/apps/admin/dist apps/admin/dist
 # Logo storage for STORAGE_DRIVER=local (development only; AWS environments use S3).
 RUN mkdir -p /data/storage && chown node:node /data/storage
 WORKDIR /app/apps/api

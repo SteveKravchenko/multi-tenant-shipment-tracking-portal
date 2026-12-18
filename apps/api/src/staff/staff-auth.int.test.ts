@@ -180,6 +180,11 @@ describe('dev sign-in', () => {
       .send({ email: `a@${STAFF_DOMAIN}` });
     expect(res.status).toBe(404);
     const options = await admin(off.app).get('/api/auth/options');
-    expect(options.body).toEqual({ google: true, devSignIn: false, domain: STAFF_DOMAIN });
+    expect(options.body).toEqual({
+      google: true,
+      devSignIn: false,
+      domain: STAFF_DOMAIN,
+      companyName: 'Buckeye Freight',
+    });
   });
 });

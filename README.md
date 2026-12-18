@@ -13,6 +13,7 @@ at `admin.ourportaldomain.com`.
 | ------------------ | ----------------------------------------------------------------------------- |
 | `apps/api`         | Express API, TMS sync worker, Prisma schema and migrations                    |
 | `apps/web`         | Customer portal (React + Vite), served on each account's subdomain            |
+| `apps/admin`       | Internal admin dashboard (React + Vite), served on `admin.<base domain>`      |
 | `apps/tms-sandbox` | Stand-in for the TMS REST API, for local development and CI                   |
 | `packages/shared`  | Rules shared by every app: slugs, accent-color contrast, time zones, statuses |
 | `infra/terraform`  | AWS infrastructure: shared, staging and production stacks                     |
@@ -29,6 +30,10 @@ docker compose run --rm api node dist/seed-dev.js   # two demo portals with TMS 
 Open <http://acme.localhost:8080> or <http://globex.localhost:8080> and sign in as
 `dana.admin@acme.example` / `lee.admin@globex.example` with password `tracking-demo-1`.
 
+The admin dashboard is at <http://admin.localhost:8080>. Locally it offers a development
+sign-in for any `@northbound.example` address; staging and production use Google sign-in
+limited to the company's Workspace domain.
+
 ## Development
 
 Requirements: Node.js 20+, PostgreSQL 15+.
@@ -44,6 +49,8 @@ Dev servers (API on :8080, customer portal with hot reload on :5173, TMS sandbox
 ```bash
 npx tsx apps/tms-sandbox/src/main.ts
 DATABASE_URL=postgresql://... PORTAL_BASE_DOMAIN=localhost PUBLIC_URL_SCHEME=http \
-  PUBLIC_URL_PORT=5173 npm run dev -w @portal/api
+  PUBLIC_URL_PORT=5173 STAFF_GOOGLE_DOMAIN=northbound.example STAFF_DEV_SIGN_IN=true \
+  npm run dev -w @portal/api
 npm run dev -w @portal/web          # then open http://acme.localhost:5173
+npm run dev -w @portal/admin        # then open http://admin.localhost:5174
 ```
