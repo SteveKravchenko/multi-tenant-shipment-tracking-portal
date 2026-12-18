@@ -43,7 +43,7 @@ rehearsal and browser tests; and the Terraform and deploy-script checks.
 | [#21](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/21) | `m3/21-cutover`            | First-customer move script, rehearsal in CI, old load links                      |
 | [#22](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/22) | `m3/22-e2e`                | Browser acceptance tests (Playwright) against the container stack in CI          |
 | [#23](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/23) | `m3/23-deps`               | Dependency security updates (npm audit clean) and Dependabot                     |
-| [#24](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/24) | `m3/24-docs-release`       | Operations guide with screenshots, README, release notes, version 1.0.0          |
+| [#31](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/31) | `m3/24-docs-release`       | Operations guide with screenshots, README, release notes, version 1.0.0          |
 
 ## Acceptance
 
