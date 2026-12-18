@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config';
 
-const base = { DATABASE_URL: 'postgresql://x', PORTAL_BASE_DOMAIN: 'OurPortalDomain.com' };
+const base = {
+  DATABASE_URL: 'postgresql://x',
+  PORTAL_BASE_DOMAIN: 'OurPortalDomain.com',
+  TMS_BASE_URL: 'https://tms.example.com',
+  TMS_API_KEY: 'key',
+};
 
 describe('loadConfig', () => {
   it('builds portal and admin origins', () => {
@@ -25,6 +30,19 @@ describe('loadConfig', () => {
     expect(() =>
       loadConfig({ ...base, NODE_ENV: 'production', PUBLIC_URL_SCHEME: 'http' }),
     ).toThrow(/https/);
+  });
+
+  it('requires TMS settings and a shared call budget within 60/minute in production', () => {
+    const { TMS_API_KEY: _k, ...noKey } = base;
+    expect(() => loadConfig({ ...noKey, NODE_ENV: 'production' })).toThrow(/TMS_API_KEY/);
+    expect(() =>
+      loadConfig({
+        ...base,
+        NODE_ENV: 'production',
+        TMS_SYNC_CALLS_PER_MINUTE: '50',
+        TMS_WEB_CALLS_PER_MINUTE: '20',
+      }),
+    ).toThrow(/must not exceed 60/);
   });
 
   it('requires a target slug for legacy hosts', () => {
