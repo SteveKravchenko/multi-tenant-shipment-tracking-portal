@@ -44,6 +44,7 @@ rehearsal and browser tests; and the Terraform and deploy-script checks.
 | [#22](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/22) | `m3/22-e2e`                | Browser acceptance tests (Playwright) against the container stack in CI          |
 | [#23](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/23) | `m3/23-deps`               | Dependency security updates (npm audit clean) and Dependabot                     |
 | [#31](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/31) | `m3/24-docs-release`       | Operations guide with screenshots, README, release notes, version 1.0.0          |
+| [#32](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/32) | `maint/25-node-24`         | Node 24 LTS runtime (Node 20 is end-of-life) and an npm install-script policy    |
 
 ## Acceptance
 

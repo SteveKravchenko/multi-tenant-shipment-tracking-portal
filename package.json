@@ -5,7 +5,7 @@
   "version": "1.0.0",
   "description": "Multi-tenant shipment tracking portal: one codebase, one database, one deployment for every customer.",
   "engines": {
-    "node": ">=20.11"
+    "node": ">=24"
   },
   "workspaces": [
     "packages/*",
@@ -45,5 +45,11 @@
     "tsup": {
       "esbuild": "^0.28.2"
     }
+  },
+  "allowScripts": {
+    "prisma": true,
+    "@prisma/client": true,
+    "@prisma/engines": true,
+    "esbuild": true
   }
 }

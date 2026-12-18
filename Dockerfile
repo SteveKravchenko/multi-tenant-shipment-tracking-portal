@@ -6,7 +6,7 @@
 #   docker build -t portal .                         # runtime image
 #   docker build --target tms-sandbox -t sandbox .   # TMS stand-in for local and CI use
 
-ARG NODE_IMAGE=node:20-bookworm-slim
+ARG NODE_IMAGE=node:24-bookworm-slim
 
 FROM ${NODE_IMAGE} AS base
 # Prisma's query engine links against OpenSSL, which the slim image does not ship.

@@ -1,5 +1,17 @@
 # Release notes
 
+## Unreleased
+
+### Changed
+
+- **Node.js 24 LTS.** The runtime image (`node:24-bookworm-slim`), CI and local development
+  move from Node 20 to Node 24, which has security support until April 2028. Node 20 reached
+  end of life in April 2026 and no longer gets security fixes. The API bundle targets Node 24
+  and the Node type definitions match it.
+- **Install-script policy.** `allowScripts` in `package.json` names the dependencies that may
+  run install scripts (Prisma and esbuild). npm 11, which comes with Node 24, reports any other
+  dependency that has one, so a new install script is reviewed before it is approved.
+
 ## 1.0.0 (2026-12-18)
 
 The single-customer tracking portal becomes a multi-tenant one: one codebase, one database and
@@ -92,6 +104,7 @@ These steps need access this repository does not have, so they are not done yet:
 Dependabot proposed these major versions on its first run. Each needs code changes, so they
 were closed for this release and are left for a planned upgrade:
 
-- **Node 22**, then tsup 9 and Vitest 5, which require it. The runtime image and CI use Node 20.
+- **tsup 9 and Vitest 5**, which need Node 22 or later. The move to Node 24 (Unreleased, above)
+  makes them possible.
 - **Prisma 7**: client and CLI together, with its new configuration and driver adapters.
 - **React 19** with `@vitejs/plugin-react` 6 and Vite 7 for the web and admin apps.
