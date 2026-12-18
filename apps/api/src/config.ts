@@ -67,6 +67,21 @@ const schema = z.object({
   /** Backfill pages per run, so history loading never delays the regular sync for long. */
   SYNC_BACKFILL_PAGES_PER_RUN: z.coerce.number().int().positive().default(30),
 
+  /**
+   * Email. ses sends through Amazon SES (the default in production); log writes each email to
+   * the log instead of sending it (the default elsewhere).
+   */
+  MAIL_DRIVER: z.enum(['ses', 'log']).optional(),
+  /** From address, e.g. tracking@mail.ourportaldomain.com. Must be a verified SES identity. */
+  MAIL_FROM: z.string().email().optional(),
+  /**
+   * Alert emails are sent for events at most this old. Loads loaded by a first-time backfill,
+   * or synced late, never send a burst of old news.
+   */
+  ALERT_LOOKBACK_HOURS: z.coerce.number().positive().default(24),
+  /** How long the proof-of-delivery link in a "delivered" email works. */
+  POD_LINK_DAYS: z.coerce.number().int().positive().default(30),
+
   /** Logo storage: s3 in AWS, local folder in development, memory for tests. */
   STORAGE_DRIVER: z.enum(['s3', 'local', 'memory']).default('local'),
   S3_BUCKET: z.string().optional(),
@@ -131,6 +146,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     throw new Error('STAFF_DEV_SIGN_IN cannot be enabled in production');
   }
 
+  const mailDriver = c.MAIL_DRIVER ?? (isProduction ? 'ses' : 'log');
+  if (isProduction && mailDriver !== 'ses') {
+    throw new Error('MAIL_DRIVER must be ses in production');
+  }
+  if (mailDriver === 'ses' && !c.MAIL_FROM) {
+    throw new Error('MAIL_FROM is required when MAIL_DRIVER is ses');
+  }
+
   if (c.STORAGE_DRIVER === 's3' && !c.S3_BUCKET) {
     throw new Error('S3_BUCKET is required when STORAGE_DRIVER is s3');
   }
@@ -179,6 +202,14 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       localDir: c.LOCAL_STORAGE_DIR,
     },
     awsRegion: c.AWS_REGION,
+    mail: {
+      driver: mailDriver,
+      from: c.MAIL_FROM ?? `tracking@${c.PORTAL_BASE_DOMAIN}`,
+    },
+    alerts: {
+      lookbackMs: c.ALERT_LOOKBACK_HOURS * 3600 * 1000,
+      podLinkMs: c.POD_LINK_DAYS * 24 * 3600 * 1000,
+    },
     staff: {
       googleClientId: c.GOOGLE_CLIENT_ID,
       googleClientSecret: c.GOOGLE_CLIENT_SECRET,

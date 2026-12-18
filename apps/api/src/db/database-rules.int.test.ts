@@ -174,6 +174,39 @@ describe('row-level security (second separation layer)', () => {
     );
   });
 
+  it('hides other accounts’ proof-of-delivery links and refuses to move them', async () => {
+    const a = await createAccount();
+    const b = await createAccount();
+    const load = await createShipment(a.id);
+    const link = await prisma.documentLink.create({
+      data: {
+        tokenHash: uniq('hash'),
+        accountId: a.id,
+        shipmentId: load.id,
+        documentType: 'POD',
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    const where = { tokenHash: link.tokenHash };
+    expect(await withTenant(a.id, (tx) => tx.documentLink.findUnique({ where }))).not.toBeNull();
+    expect(await withTenant(b.id, (tx) => tx.documentLink.findUnique({ where }))).toBeNull();
+    expect(
+      await withTenant(b.id, (tx) =>
+        tx.documentLink.updateMany({ where, data: { lastUsedAt: new Date() } }),
+      ),
+    ).toEqual({ count: 0 });
+    await expect(
+      withTenant(a.id, (tx) => tx.documentLink.create({ data: { ...link, tokenHash: uniq('h') } })),
+    ).rejects.toThrow(/permission denied/);
+    // A link must point at a load of the same account.
+    await expect(
+      prisma.documentLink.create({ data: { ...link, tokenHash: uniq('h'), accountId: b.id } }),
+    ).rejects.toThrow();
+    await expect(
+      prisma.documentLink.update({ where, data: { accountId: b.id } }),
+    ).rejects.toThrow();
+  });
+
   it('resets the role when the transaction ends', async () => {
     const a = await createAccount();
     await withTenant(a.id, (tx) => tx.shipment.count());

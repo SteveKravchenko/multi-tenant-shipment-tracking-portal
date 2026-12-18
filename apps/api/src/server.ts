@@ -4,7 +4,7 @@ import { prisma } from './db/prisma';
 import { TenantResolver } from './http/tenant';
 import { BackgroundTasks } from './lib/tasks';
 import { SlidingWindowLimiter } from './lib/rate-limiter';
-import { LogMailer } from './mail/mailer';
+import { createMailer } from './mail/create';
 import { createObjectStore } from './storage/create';
 import { TmsHttpClient } from './tms/client';
 import { createLogger } from './logger';
@@ -18,7 +18,7 @@ const app = createApp({
   db: prisma,
   logger,
   tenants: new TenantResolver(prisma, config.tenantCacheMs),
-  mailer: new LogMailer((obj, msg) => logger.info(obj, msg)),
+  mailer: createMailer(config, logger),
   tasks: new BackgroundTasks(logger),
   tms: new TmsHttpClient({
     baseUrl: config.tms.baseUrl,

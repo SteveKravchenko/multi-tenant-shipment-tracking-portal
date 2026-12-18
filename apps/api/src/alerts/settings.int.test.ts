@@ -95,6 +95,31 @@ describe('customer admins', () => {
     ]);
   });
 
+  it('record when an alert was turned on, so older events are never emailed', async () => {
+    const setting = () =>
+      prisma.alertSetting.findUniqueOrThrow({
+        where: { accountId_event: { accountId: account.id, event: 'LATE' } },
+      });
+    const body = { enabled: true, recipientUserIds: [sam.id], externalEmails: [] };
+    const before = Date.now();
+    await asDana().put('/api/alerts/LATE').send(body).expect(200);
+    const on = (await setting()).enabledAt!;
+    expect(on.getTime()).toBeGreaterThanOrEqual(before - 5_000);
+
+    // Changing recipients keeps the original time.
+    await asDana()
+      .put('/api/alerts/LATE')
+      .send({ ...body, recipientUserIds: [sam.id, dana.id] })
+      .expect(200);
+    expect((await setting()).enabledAt).toEqual(on);
+
+    await asDana()
+      .put('/api/alerts/LATE')
+      .send({ ...body, enabled: false })
+      .expect(200);
+    expect((await setting()).enabledAt).toBeNull();
+  });
+
   it('cannot send an account’s alerts to another account’s users', async () => {
     const other = await createAccount();
     const outsider = await createUser(other.id, { passwordHash: await passwordHash() });

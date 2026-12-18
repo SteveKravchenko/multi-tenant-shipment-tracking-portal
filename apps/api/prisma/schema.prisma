@@ -72,6 +72,8 @@ enum ActorType {
 }
 
 enum AlertDeliveryStatus {
+  /// Claimed by the dispatcher; being sent or waiting for a retry.
+  PENDING
   SENT
   SKIPPED
   FAILED
@@ -105,6 +107,7 @@ model Account {
   passwordTokens  PasswordToken[]
   alertSettings   AlertSetting[]
   alertDeliveries AlertDelivery[]
+  documentLinks   DocumentLink[]
   auditEvents     AuditEvent[]
 
   @@map("accounts")
@@ -260,6 +263,7 @@ model Shipment {
 
   events          ShipmentEvent[]
   alertDeliveries AlertDelivery[]
+  documentLinks   DocumentLink[]
 
   @@unique([id, accountId])
   @@index([accountId, pickupAppointmentStart(sort: Desc)])
@@ -296,6 +300,9 @@ model AlertSetting {
   recipientUserIds String[]   @default([]) @map("recipient_user_ids") @db.Uuid
   /// Outside addresses, such as a receiving dock inbox.
   externalEmails   String[]   @default([]) @map("external_emails")
+  /// When the alert was last turned on. Events before this are never emailed, so turning an
+  /// alert on does not send a burst of old news.
+  enabledAt        DateTime?  @map("enabled_at")
   updatedAt        DateTime   @updatedAt @map("updated_at")
   updatedBy        String?    @map("updated_by")
 
@@ -312,13 +319,36 @@ model AlertDelivery {
   shipment   Shipment            @relation(fields: [shipmentId], references: [id])
   event      AlertEvent
   status     AlertDeliveryStatus
+  /// Addresses the email was sent to so far; a retry never emails these again.
   recipients String[]            @default([])
+  attempts   Int                 @default(0)
   detail     String?
   createdAt  DateTime            @default(now()) @map("created_at")
+  sentAt     DateTime?           @map("sent_at")
 
   @@unique([shipmentId, event])
   @@index([accountId, createdAt])
+  @@index([status, createdAt])
   @@map("alert_deliveries")
+}
+
+/// Link in a "delivered" email that downloads the load's proof of delivery without signing
+/// in, so outside recipients (a receiving dock inbox) can use it too. Only the SHA-256 of the
+/// token is stored; the link works only on the account's own subdomain and expires.
+model DocumentLink {
+  tokenHash    String    @id @map("token_hash")
+  accountId    String    @map("account_id") @db.Uuid
+  account      Account   @relation(fields: [accountId], references: [id])
+  shipmentId   String    @map("shipment_id") @db.Uuid
+  shipment     Shipment  @relation(fields: [shipmentId, accountId], references: [id, accountId], onDelete: Cascade)
+  documentType String    @map("document_type")
+  expiresAt    DateTime  @map("expires_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  lastUsedAt   DateTime? @map("last_used_at")
+
+  @@index([shipmentId])
+  @@index([expiresAt])
+  @@map("document_links")
 }
 
 /// Append-only change history (UPDATE, DELETE and TRUNCATE are refused by triggers).

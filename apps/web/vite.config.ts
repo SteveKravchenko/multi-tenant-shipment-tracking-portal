@@ -15,6 +15,8 @@ export default defineConfig({
     allowedHosts: ['.localhost', '.portal.test'],
     proxy: {
       '/api': { target: apiTarget, changeOrigin: false, xfwd: true },
+      // Proof-of-delivery links in alert emails.
+      '/pod': { target: apiTarget, changeOrigin: false, xfwd: true },
     },
   },
   build: {
