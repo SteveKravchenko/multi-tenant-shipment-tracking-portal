@@ -20,6 +20,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: true,
+    // The browsers Vite 6 built for. Vite 7's default would drop Safari 14 and 15 (older
+    // iPhones and iPads) and Chrome and Edge before 107.
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
   },
   test: {
     environment: 'jsdom',

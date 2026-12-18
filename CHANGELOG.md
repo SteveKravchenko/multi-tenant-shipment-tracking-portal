@@ -30,6 +30,10 @@
   Any other value stops the app at startup.
 - **Connection pool.** Each process keeps up to 10 connections and a query waits up to
   10 seconds for one. A connection that fails while idle is logged and replaced.
+- **React 19.** The customer portal and the admin dashboard run on React 19.3. Each app's
+  JavaScript grows by about 22 KB gzipped, which is React 19's own size. The apps now build
+  with Vite 7 and `@vitejs/plugin-react` 5, the Vite the tests already used, and still target
+  the browsers they supported before (Chrome 87, Edge 88, Firefox 78 and Safari 14 or later).
 
 ## 1.0.0 (2026-12-18)
 
@@ -123,4 +127,6 @@ These steps need access this repository does not have, so they are not done yet:
 Dependabot proposed these major versions on its first run. Each needs code changes, so they
 were closed for this release and are left for a planned upgrade:
 
-- **React 19** with `@vitejs/plugin-react` 6 and Vite 7 for the web and admin apps.
+- **Vite 8** with `@vitejs/plugin-react` 6, which requires it. Vite 8 bundles with Rolldown
+  instead of esbuild and Rollup, so it is a build change of its own. (Node 24, tsup 9,
+  Vitest 5, Prisma 7 and React 19 are done; see Unreleased.)
