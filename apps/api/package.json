@@ -12,7 +12,8 @@
     "test": "prisma generate && vitest run --passWithNoTests",
     "test:integration": "prisma generate && vitest run -c vitest.integration.config.ts",
     "db:migrate": "prisma migrate deploy",
-    "db:migrate:dev": "prisma migrate dev"
+    "db:migrate:dev": "prisma migrate dev",
+    "test:isolation": "prisma generate && vitest run -c vitest.integration.config.ts test/isolation.int.test.ts src/customer/auth.int.test.ts src/http/tenancy.int.test.ts src/db/database-rules.int.test.ts"
   },
   "dependencies": {
     "@portal/shared": "*",
