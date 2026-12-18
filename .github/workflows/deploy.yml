@@ -1,0 +1,129 @@
+name: Deploy
+
+# Staging: every commit on main that passed CI is built once, pushed to ECR and deployed.
+# Production: run this workflow by hand with environment=production and the commit SHA that
+# was verified on staging (the same image is deployed, never rebuilt). Protect the
+# "production" GitHub environment with required reviewers.
+#
+# Needs repository variables (see docs/deployment.md): AWS_REGION, ECR_REPOSITORY_URL,
+# AWS_DEPLOY_ROLE_STAGING, AWS_DEPLOY_ROLE_PRODUCTION, STAGING_BASE_DOMAIN,
+# PRODUCTION_BASE_DOMAIN. Until they are set this workflow does nothing. Setup: docs/deployment.md.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Where to deploy
+        type: choice
+        options: [staging, production]
+        default: staging
+      image_tag:
+        description: Commit SHA of the image (production; default = latest commit on main)
+        type: string
+        required: false
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  configured:
+    name: Deployment configured?
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.check.outputs.ok }}
+    steps:
+      - id: check
+        env:
+          REGION: ${{ vars.AWS_REGION }}
+          ECR: ${{ vars.ECR_REPOSITORY_URL }}
+          ROLE: ${{ vars.AWS_DEPLOY_ROLE_STAGING }}
+        run: |
+          if [ -n "$REGION" ] && [ -n "$ECR" ] && [ -n "$ROLE" ]; then
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::AWS deployment is not configured yet; nothing deployed. See docs/deployment.md."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  staging:
+    name: Build and deploy to staging
+    needs: configured
+    if: >-
+      needs.configured.outputs.ok == 'true' &&
+      ((github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push') ||
+       (github.event_name == 'workflow_dispatch' && inputs.environment == 'staging'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-staging
+      cancel-in-progress: false
+    environment:
+      name: staging
+      url: https://admin.${{ vars.STAGING_BASE_DOMAIN }}
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      ECR: ${{ vars.ECR_REPOSITORY_URL }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SHA }}
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_STAGING }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: aws-actions/amazon-ecr-login@v2
+      - name: Build and push the image (once per commit)
+        run: |
+          repo="${ECR#*/}"
+          if aws ecr describe-images --repository-name "$repo" --image-ids imageTag="$SHA" >/dev/null 2>&1; then
+            echo "Image $ECR:$SHA already exists"
+          else
+            docker build --label org.opencontainers.image.revision="$SHA" -t "$ECR:$SHA" .
+            docker push "$ECR:$SHA"
+          fi
+      - name: Deploy
+        run: deploy/ssm-deploy.sh staging "$ECR:$SHA"
+      - name: Check staging answers over HTTPS
+        env:
+          DOMAIN: ${{ vars.STAGING_BASE_DOMAIN }}
+        run: |
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://admin.$DOMAIN/healthz"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://no-such-portal-$RANDOM.$DOMAIN/")
+          test "$code" = 404
+      - name: Summary
+        run: echo "Deployed \`$SHA\` to staging. To promote it, run this workflow with environment=production and image_tag=$SHA." >> "$GITHUB_STEP_SUMMARY"
+
+  production:
+    name: Deploy to production
+    needs: configured
+    if: needs.configured.outputs.ok == 'true' && github.event_name == 'workflow_dispatch' && inputs.environment == 'production'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    environment:
+      name: production
+      url: https://admin.${{ vars.PRODUCTION_BASE_DOMAIN }}
+    env:
+      SHA: ${{ inputs.image_tag || github.sha }}
+      ECR: ${{ vars.ECR_REPOSITORY_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_PRODUCTION }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: The image must already exist (built and deployed to staging first)
+        run: aws ecr describe-images --repository-name "${ECR#*/}" --image-ids imageTag="$SHA"
+      - name: Deploy
+        run: deploy/ssm-deploy.sh production "$ECR:$SHA"
+      - name: Check production answers over HTTPS
+        env:
+          DOMAIN: ${{ vars.PRODUCTION_BASE_DOMAIN }}
+        run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://admin.$DOMAIN/healthz"

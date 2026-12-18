@@ -1,0 +1,97 @@
+# Full stack on one machine, from the production image:
+#
+#   docker compose up --build
+#   docker compose run --rm api node dist/seed-dev.js   # optional: two demo portals
+#
+# Then open http://acme.localhost:8080 (any <slug>.localhost works in Chrome and Firefox).
+# Plain HTTP is for this local stack only: production runs with NODE_ENV=production, which
+# requires HTTPS and secure cookies.
+
+x-app-build: &app-build
+  context: .
+  target: runtime
+
+x-app-env: &app-env
+  NODE_ENV: development
+  DATABASE_URL: postgresql://portal:portal@postgres:5432/portal
+  PORTAL_BASE_DOMAIN: localhost
+  PUBLIC_URL_SCHEME: http
+  PUBLIC_URL_PORT: '8080'
+  COMPANY_NAME: Northbound Freight
+  TMS_BASE_URL: http://tms-sandbox:4010
+  TMS_API_KEY: sandbox-key
+  STORAGE_DRIVER: local
+  LOCAL_STORAGE_DIR: /data/storage
+  SYNC_INTERVAL_MINUTES: '2'
+  LOG_LEVEL: info
+
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: portal
+      POSTGRES_DB: portal
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U portal -d portal']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  tms-sandbox:
+    build:
+      context: .
+      target: tms-sandbox
+    environment:
+      TMS_SANDBOX_API_KEY: sandbox-key
+    ports:
+      - '4010:4010'
+
+  migrate:
+    build: *app-build
+    image: portal:local
+    environment: *app-env
+    command: ['/app/node_modules/.bin/prisma', 'migrate', 'deploy']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: *app-build
+    image: portal:local
+    environment: *app-env
+    ports:
+      - '8080:8080'
+    volumes:
+      - storage:/data/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:8080/healthz').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    build: *app-build
+    image: portal:local
+    environment: *app-env
+    command: ['node', '--enable-source-maps', 'dist/worker.js']
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      tms-sandbox:
+        condition: service_started
+
+volumes:
+  pgdata:
+  storage:

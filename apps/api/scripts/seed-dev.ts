@@ -1,11 +1,13 @@
 /**
  * Development and staging demo data: two customer portals backed by the TMS sandbox.
  *
- *   npm run seed:dev -w @portal/api
+ *   npm run seed:dev -w @portal/api        (from a checkout)
+ *   node dist/seed-dev.js                  (in the container image)
  *
- * Creates (or updates) accounts "acme" and "globex", their TMS codes, one customer admin and
- * one customer user each (password: "tracking-demo-1"), logos, alert settings, then runs one
- * sync so the portals have freight to show. Never run this against production.
+ * Creates (or updates) accounts "acme" and "globex", their TMS codes and logos, and one
+ * customer admin and one customer user each (password: "tracking-demo-1"), then runs one sync
+ * so the portals have freight to show. Never run this against production; on staging
+ * (NODE_ENV=production) it also needs ALLOW_DEMO_DATA=true.
  */
 import { hashPassword } from '../src/auth/passwords';
 import { storeLogo } from '../src/branding/logo-service';
@@ -18,8 +20,11 @@ import { DEFAULT_SYNC_OPTIONS, SyncService } from '../src/sync/sync-service';
 import { TmsHttpClient } from '../src/tms/client';
 
 const config = loadConfig();
-if (config.isProduction) {
-  console.error('Refusing to seed demo data in production.');
+// Staging runs with NODE_ENV=production, so it must opt in explicitly.
+if (config.isProduction && process.env.ALLOW_DEMO_DATA !== 'true') {
+  console.error(
+    'Refusing to seed demo data with NODE_ENV=production (set ALLOW_DEMO_DATA=true on staging).',
+  );
   process.exit(1);
 }
 
