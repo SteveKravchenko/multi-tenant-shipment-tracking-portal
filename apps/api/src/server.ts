@@ -5,6 +5,7 @@ import { TenantResolver } from './http/tenant';
 import { BackgroundTasks } from './lib/tasks';
 import { SlidingWindowLimiter } from './lib/rate-limiter';
 import { LogMailer } from './mail/mailer';
+import { createObjectStore } from './storage/create';
 import { TmsHttpClient } from './tms/client';
 import { createLogger } from './logger';
 
@@ -26,6 +27,7 @@ const app = createApp({
     maxAttempts: 2,
     timeoutMs: 15_000,
   }),
+  storage: createObjectStore(config),
 });
 
 const server = app.listen(config.port, () => {

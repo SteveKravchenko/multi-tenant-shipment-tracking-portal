@@ -67,6 +67,12 @@ const schema = z.object({
   /** Backfill pages per run, so history loading never delays the regular sync for long. */
   SYNC_BACKFILL_PAGES_PER_RUN: z.coerce.number().int().positive().default(30),
 
+  /** Logo storage: s3 in AWS, local folder in development, memory for tests. */
+  STORAGE_DRIVER: z.enum(['s3', 'local', 'memory']).default('local'),
+  S3_BUCKET: z.string().optional(),
+  AWS_REGION: z.string().default('us-east-2'),
+  LOCAL_STORAGE_DIR: z.string().default('.storage'),
+
   /** Built single-page apps served by the API in production. */
   WEB_DIST_DIR: z.string().optional(),
   ADMIN_DIST_DIR: z.string().optional(),
@@ -98,6 +104,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   if (c.TMS_SYNC_CALLS_PER_MINUTE + c.TMS_WEB_CALLS_PER_MINUTE > 60 && isProduction) {
     throw new Error('TMS_SYNC_CALLS_PER_MINUTE + TMS_WEB_CALLS_PER_MINUTE must not exceed 60');
+  }
+
+  if (c.STORAGE_DRIVER === 's3' && !c.S3_BUCKET) {
+    throw new Error('S3_BUCKET is required when STORAGE_DRIVER is s3');
   }
 
   const portSuffix = c.PUBLIC_URL_PORT ? `:${c.PUBLIC_URL_PORT}` : '';
@@ -137,6 +147,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       backfillDays: c.SYNC_BACKFILL_DAYS,
       backfillPagesPerRun: c.SYNC_BACKFILL_PAGES_PER_RUN,
     },
+    storage: {
+      driver: c.STORAGE_DRIVER,
+      bucket: c.S3_BUCKET,
+      region: c.AWS_REGION,
+      localDir: c.LOCAL_STORAGE_DIR,
+    },
+    awsRegion: c.AWS_REGION,
     webDistDir: c.WEB_DIST_DIR,
     adminDistDir: c.ADMIN_DIST_DIR,
     /** https://acme.ourportaldomain.com */
