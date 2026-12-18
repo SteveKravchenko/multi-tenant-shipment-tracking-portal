@@ -86,3 +86,12 @@ These steps need access this repository does not have, so they are not done yet:
    the `legacy-portal-export/v1` format (the format is defined here; the export query must be
    written against the old database). Rehearse on a production copy, then follow move day in
    [docs/cutover.md](docs/cutover.md).
+
+### Planned upgrades
+
+Dependabot proposed these major versions on its first run. Each needs code changes, so they
+were closed for this release and are left for a planned upgrade:
+
+- **Node 22**, then tsup 9 and Vitest 5, which require it. The runtime image and CI use Node 20.
+- **Prisma 7**: client and CLI together, with its new configuration and driver adapters.
+- **React 19** with `@vitejs/plugin-react` 6 and Vite 7 for the web and admin apps.
