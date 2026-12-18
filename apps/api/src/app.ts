@@ -43,6 +43,15 @@ export function createApp(deps: AppDeps): Express {
       genReqId: (req) => String(req.headers['x-amzn-trace-id'] ?? randomUUID()),
       autoLogging: { ignore: (req) => req.url === '/healthz' },
       customProps: (req) => ({ host: req.headers.host }),
+      // One compact line per request: no headers, cookies or query strings (they can hold tokens).
+      serializers: {
+        req: (req: { id: string; method: string; url: string }) => ({
+          id: req.id,
+          method: req.method,
+          path: req.url.split('?')[0],
+        }),
+        res: (res: { statusCode: number }) => ({ statusCode: res.statusCode }),
+      },
     }),
   );
 

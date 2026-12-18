@@ -13,7 +13,12 @@
     "test:integration": "prisma generate && vitest run -c vitest.integration.config.ts",
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
-    "test:isolation": "prisma generate && vitest run -c vitest.integration.config.ts test/isolation.int.test.ts src/customer/auth.int.test.ts src/http/tenancy.int.test.ts src/db/database-rules.int.test.ts"
+    "test:isolation": "prisma generate && vitest run -c vitest.integration.config.ts test/isolation.int.test.ts src/customer/auth.int.test.ts src/http/tenancy.int.test.ts src/db/database-rules.int.test.ts",
+    "build": "prisma generate && tsup",
+    "dev": "tsx watch src/server.ts",
+    "dev:worker": "tsx watch src/worker.ts",
+    "start": "node dist/server.js",
+    "seed:dev": "tsx scripts/seed-dev.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1193.0",
@@ -42,6 +47,7 @@
     "pg": "^8.16.0",
     "pino-pretty": "^13.2.0",
     "supertest": "^7.3.2",
+    "tsup": "^8.5.1",
     "tsx": "^4.20.0"
   }
 }
