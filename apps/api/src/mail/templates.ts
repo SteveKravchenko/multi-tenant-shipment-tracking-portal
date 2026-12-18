@@ -19,6 +19,8 @@ export interface EmailContent {
   /** Label/value rows, e.g. load details. */
   facts?: Array<[string, string]>;
   button?: { label: string; url: string };
+  /** Smaller links shown under the button. */
+  links?: Array<{ label: string; url: string }>;
   footerNote?: string;
 }
 
@@ -52,6 +54,13 @@ export function renderEmail(
   const button = content.button
     ? `<p style="margin:24px 0"><a href="${escapeHtml(content.button.url)}" style="display:inline-block;background:${color};color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:6px;font-weight:600">${escapeHtml(content.button.label)}</a></p>`
     : '';
+  const links = content.links?.length
+    ? `<p style="margin:0 0 12px;font-size:14px">${content.links
+        .map(
+          (l) => `<a href="${escapeHtml(l.url)}" style="color:${color}">${escapeHtml(l.label)}</a>`,
+        )
+        .join(' &middot; ')}</p>`
+    : '';
   const paragraphs = content.paragraphs
     .map(
       (p) =>
@@ -74,7 +83,7 @@ export function renderEmail(
 <tr><td style="background:${headerBg};padding:16px 24px;border-bottom:4px solid ${color}">${header}</td></tr>
 <tr><td style="padding:24px">
 <h1 style="margin:0 0 16px;font-size:20px;color:#111827">${escapeHtml(content.heading)}</h1>
-${paragraphs}${facts}${button}
+${paragraphs}${facts}${button}${links}
 </td></tr>
 <tr><td style="padding:16px 24px;background:#f9fafb;color:#6b7280;font-size:12px;line-height:1.5">${footer}</td></tr>
 </table></td></tr></table>
@@ -86,6 +95,7 @@ ${paragraphs}${facts}${button}
     ...content.paragraphs,
     ...(content.facts?.length ? ['', ...content.facts.map(([k, v]) => `${k}: ${v}`)] : []),
     ...(content.button ? ['', `${content.button.label}: ${content.button.url}`] : []),
+    ...(content.links ?? []).map((l) => `${l.label}: ${l.url}`),
     '',
     ...(content.footerNote ? [content.footerNote] : []),
     `Sent by ${brand.companyName} for ${brand.accountName}. ${brand.portalUrl}`,

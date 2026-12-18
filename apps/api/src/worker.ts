@@ -1,17 +1,20 @@
 import { hostname } from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { AlertDispatcher } from './alerts/dispatcher';
 import { loadConfig } from './config';
 import { prisma } from './db/prisma';
 import { SlidingWindowLimiter } from './lib/rate-limiter';
 import { createLogger } from './logger';
+import { createMailer } from './mail/create';
 import { JobLeases } from './sync/lease';
 import { DEFAULT_SYNC_OPTIONS, SyncService } from './sync/sync-service';
 import { TmsHttpClient } from './tms/client';
 
 /**
  * Background worker: every SYNC_INTERVAL_MINUTES, pull loads for every code mapped to an
- * active account. A database lease guarantees one run at a time, even with several
- * containers (for example during a deploy).
+ * active account, then email the picked up / running late / delivered alerts. A database
+ * lease guarantees one run at a time, even with several containers (for example during a
+ * deploy).
  */
 const config = loadConfig();
 const logger = createLogger(config.logLevel).child({ component: 'worker' });
@@ -26,6 +29,12 @@ const sync = new SyncService(prisma, tms, logger, {
   backfillDays: config.sync.backfillDays,
   backfillPagesPerRun: config.sync.backfillPagesPerRun,
 });
+const alerts = new AlertDispatcher(
+  prisma,
+  createMailer(config, logger),
+  config,
+  logger.child({ job: 'alerts' }),
+);
 const leases = new JobLeases(prisma);
 const holder = `${hostname()}:${process.pid}:${randomUUID().slice(0, 8)}`;
 const LEASE = 'tms-sync';
@@ -46,7 +55,13 @@ async function tick(): Promise<void> {
   }, 60_000);
   try {
     tms.calls = 0;
-    await sync.runOnce();
+    try {
+      await sync.runOnce();
+    } catch (err) {
+      logger.error({ err }, 'sync run failed');
+    }
+    // Runs even after a failed sync: alerts for loads that did sync are not held back.
+    await alerts.runOnce();
   } finally {
     clearInterval(renew);
     await leases.release(LEASE, holder);

@@ -30,6 +30,12 @@ grep -q '<div id="root">' <<<"$(curl -fsS -H "$(host acme)" "$BASE/sign-in")" ||
 curl -fsS -H "$(host acme)" "$BASE/api/branding/logo" -o /dev/null || fail "logo not served"
 ok "built web app and logo served by the API container"
 
+pod=$(curl -s -w '\n%{http_code}' -H "$(host acme)" "$BASE/pod/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")
+if [ "$(tail -n1 <<<"$pod")" != 404 ] || ! grep -q 'Link not valid' <<<"$pod"; then
+  fail "proof-of-delivery links should be handled by the API, not the web app"
+fi
+ok "proof-of-delivery link route is served"
+
 [ "$(status -H "$(host nope)" "$BASE/")" = 404 ] || fail "unknown portal should be 404"
 ok "unknown portal is not found"
 

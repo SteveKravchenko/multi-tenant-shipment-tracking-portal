@@ -6,6 +6,7 @@ import { sameOriginOnly } from '../http/security';
 import { spa } from '../http/spa';
 import { customerAlertRoutes } from './alerts';
 import { customerAuthRoutes } from './auth-routes';
+import { customerDocumentLinkRoutes } from './document-links';
 import { publicBranding } from './branding';
 import { CustomerSessions } from './session';
 import { customerShipmentRoutes } from './shipments';
@@ -45,6 +46,7 @@ export function customerApp(deps: AppDeps): Router {
   r.use(customerShipmentRoutes(deps));
   r.use(customerTeamRoutes(deps));
   r.use(customerAlertRoutes(deps));
+  r.use(customerDocumentLinkRoutes(deps));
 
   r.use('/api', apiNotFound);
   r.use(spa(deps.config.webDistDir, 'customer portal'));

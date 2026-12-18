@@ -9,6 +9,7 @@ const base = {
   GOOGLE_CLIENT_ID: 'client.apps.googleusercontent.com',
   GOOGLE_CLIENT_SECRET: 'secret',
   STAFF_GOOGLE_DOMAIN: 'Brokerage.com',
+  MAIL_FROM: 'tracking@mail.ourportaldomain.com',
 };
 
 describe('loadConfig', () => {
@@ -71,5 +72,18 @@ describe('loadConfig', () => {
     const c = loadConfig({ ...base, NODE_ENV: 'production' });
     expect(c.staff.domain).toBe('brokerage.com');
     expect(c.staff.devSignIn).toBe(false);
+  });
+
+  it('sends email through SES in production, with a From address', () => {
+    const prod = loadConfig({ ...base, NODE_ENV: 'production' });
+    expect(prod.mail).toEqual({ driver: 'ses', from: 'tracking@mail.ourportaldomain.com' });
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production', MAIL_FROM: undefined })).toThrow(
+      /MAIL_FROM/,
+    );
+    expect(() => loadConfig({ ...base, NODE_ENV: 'production', MAIL_DRIVER: 'log' })).toThrow(
+      /MAIL_DRIVER/,
+    );
+    expect(loadConfig({ ...base, MAIL_FROM: undefined }).mail.driver).toBe('log');
+    expect(loadConfig({ ...base, ALERT_LOOKBACK_HOURS: '6' }).alerts.lookbackMs).toBe(6 * 3600_000);
   });
 });

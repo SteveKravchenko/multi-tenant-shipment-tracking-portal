@@ -114,18 +114,27 @@ export async function updateAlertSetting(
   const before = await tx.alertSetting.findUnique({
     where: { accountId_event: { accountId, event } },
   });
+  const wasEnabled = before?.enabled ?? false;
+  // Only events after the alert was turned on are emailed (see alerts/dispatcher.ts).
+  const enabledAt = !input.enabled
+    ? null
+    : wasEnabled
+      ? (before?.enabledAt ?? new Date())
+      : new Date();
   const saved = await tx.alertSetting.upsert({
     where: { accountId_event: { accountId, event } },
     create: {
       accountId,
       event,
       enabled: input.enabled,
+      enabledAt,
       recipientUserIds: userIds,
       externalEmails,
       updatedBy: actor.email,
     },
     update: {
       enabled: input.enabled,
+      enabledAt,
       recipientUserIds: userIds,
       externalEmails,
       updatedBy: actor.email,
@@ -133,7 +142,6 @@ export async function updateAlertSetting(
   });
 
   const label = ALERT_EVENT_LABELS[event];
-  const wasEnabled = before?.enabled ?? false;
   const count = userIds.length + externalEmails.length;
   const recipients = `${count} ${count === 1 ? 'recipient' : 'recipients'}`;
   const summary =

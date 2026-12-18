@@ -99,7 +99,9 @@ and a Route 53 hosted zone for your domain.
 
 5. **Email.** SES starts in sandbox mode (it only delivers to verified addresses). Request
    production access once for the account and region in the SES console. The DKIM records are
-   created by Terraform; the identity turns "verified" within minutes.
+   created by Terraform; the identity turns "verified" within minutes. Production always sends
+   through SES (`MAIL_DRIVER=ses`, from `MAIL_FROM`); development and the local Docker stack
+   write emails to the log instead.
 
 6. **First deploy.** Run the _Deploy_ workflow (environment `staging`), or push to `main`.
    Then sign in at `https://admin.<staging domain>` and create a test account with a real TMS
@@ -144,6 +146,31 @@ later), because a rollback runs the previous image against the migrated database
 | Change a setting  | `aws ssm put-parameter --overwrite --name /portal/<env>/NAME --value ...`, then redeploy (settings are read at deploy time).                                                                                             |
 | Backups           | RDS automated backups (7 days staging, 14 production) with point-in-time restore.                                                                                                                                        |
 | Replace the host  | `terraform apply -replace=module.environment.aws_instance.app`, then redeploy. The host keeps no state.                                                                                                                  |
+
+### Alert emails
+
+After each sync (every `SYNC_INTERVAL_MINUTES`), the worker emails the picked up, running late
+and delivered alerts that each account has turned on. How it behaves:
+
+- **Once per load.** Each event is recorded in `alert_deliveries` (unique per load and event)
+  before it is sent. A failed send is retried on the next two runs, never to an address that
+  already got it; after three attempts the row is marked `FAILED` with the reason.
+- **No old news.** Only events newer than `ALERT_LOOKBACK_HOURS` (24), newer than the moment
+  the alert was turned on, and newer than the account's last reactivation are sent. Loads
+  loaded by a code's 90-day backfill do not send anything.
+- **Deactivated accounts send nothing**, including emails that were waiting for a retry.
+- **Recipients** are the account users picked on the alert (deactivated users are skipped)
+  and its outside addresses. Each recipient gets their own email.
+- **Delivered emails** carry a proof-of-delivery link (`/pod/<token>` on the account's
+  subdomain) that works without signing in for `POD_LINK_DAYS` (30), so outside addresses
+  can use it. It only ever returns the load's POD, never a rate confirmation or invoice.
+
+To see what was sent for a load:
+
+```sql
+SELECT event, status, attempts, recipients, detail, created_at, sent_at
+FROM alert_deliveries WHERE shipment_id = (SELECT id FROM shipments WHERE load_number = '48213');
+```
 
 ## Rough monthly cost (us-east-2, on-demand)
 
