@@ -1,0 +1,375 @@
+// Multi-tenant shipment tracking portal.
+//
+// Separation rules enforced by the database itself (see the init migration for the SQL that
+// Prisma cannot express: CHECK constraints, triggers and row-level security):
+//   * a TMS customer code belongs to exactly one account (tms_codes primary key)
+//   * a shipment's account is stamped on first sync and can never change (trigger)
+//   * events, sessions and tokens carry their account and are tied to their parent with a
+//     composite foreign key, so they can never point at another account's rows
+//   * an account's slug can never change (trigger)
+//   * change history can only be inserted, never edited or deleted (trigger)
+//   * customer requests run as role portal_tenant, filtered by row-level security
+
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum UserRole {
+  CUSTOMER_ADMIN
+  CUSTOMER_USER
+}
+
+enum UserStatus {
+  INVITED
+  ACTIVE
+  DEACTIVATED
+}
+
+enum ShipmentStatus {
+  TENDERED
+  DISPATCHED
+  AT_PICKUP
+  IN_TRANSIT
+  AT_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum TokenPurpose {
+  INVITE
+  RESET
+}
+
+enum AlertEvent {
+  PICKED_UP
+  LATE
+  DELIVERED
+}
+
+enum BackfillStatus {
+  PENDING
+  RUNNING
+  DONE
+  FAILED
+  NOT_NEEDED
+}
+
+enum ActorType {
+  STAFF
+  CUSTOMER
+  SYSTEM
+}
+
+enum AlertDeliveryStatus {
+  SENT
+  SKIPPED
+  FAILED
+}
+
+model Account {
+  id              String        @id @default(uuid()) @db.Uuid
+  name            String
+  /// Subdomain. Immutable after creation (enforced by trigger).
+  slug            String        @unique
+  /// #rrggbb, at least 4.5:1 contrast with white (checked by the API).
+  accentColor     String        @map("accent_color")
+  /// IANA time zone, e.g. America/New_York.
+  timeZone        String        @map("time_zone")
+  /// Whether customer users may download invoices.
+  invoicesEnabled Boolean       @default(true) @map("invoices_enabled")
+  status          AccountStatus @default(ACTIVE)
+  logoKey         String?       @map("logo_key")
+  logoContentType String?       @map("logo_content_type")
+  logoUpdatedAt   DateTime?     @map("logo_updated_at")
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+  statusChangedAt DateTime?     @map("status_changed_at")
+
+  tmsCodes        TmsCode[]
+  codeAssignments TmsCodeAssignment[]
+  users           User[]
+  shipments       Shipment[]
+  shipmentEvents  ShipmentEvent[]
+  sessions        Session[]
+  passwordTokens  PasswordToken[]
+  alertSettings   AlertSetting[]
+  alertDeliveries AlertDelivery[]
+  auditEvents     AuditEvent[]
+
+  @@map("accounts")
+}
+
+/// The live mapping of TMS customer codes to accounts. The primary key on `code` is what
+/// guarantees a code belongs to only one account.
+model TmsCode {
+  code                String         @id
+  accountId           String         @map("account_id") @db.Uuid
+  account             Account        @relation(fields: [accountId], references: [id])
+  /// Customer name the TMS returned when staff pressed Check.
+  tmsCustomerName     String?        @map("tms_customer_name")
+  addedAt             DateTime       @default(now()) @map("added_at")
+  addedBy             String         @map("added_by")
+  /// Incremental sync watermark (TMS updatedSince).
+  syncCursor          DateTime?      @map("sync_cursor")
+  lastSyncedAt        DateTime?      @map("last_synced_at")
+  lastSyncError       String?        @map("last_sync_error")
+  /// 90-day history load, only when a code is mapped for the first time ever.
+  backfillStatus      BackfillStatus @default(PENDING) @map("backfill_status")
+  backfillFrom        DateTime?      @map("backfill_from")
+  backfillNextPage    Int?           @map("backfill_next_page")
+  backfillCompletedAt DateTime?      @map("backfill_completed_at")
+
+  @@index([accountId])
+  @@map("tms_codes")
+}
+
+/// Every period a code was mapped to an account. Used to tell whether a code is being added
+/// for the first time (which triggers the 90-day backfill).
+model TmsCodeAssignment {
+  id           String    @id @default(uuid()) @db.Uuid
+  code         String
+  accountId    String    @map("account_id") @db.Uuid
+  account      Account   @relation(fields: [accountId], references: [id])
+  assignedAt   DateTime  @default(now()) @map("assigned_at")
+  assignedBy   String    @map("assigned_by")
+  unassignedAt DateTime? @map("unassigned_at")
+  unassignedBy String?   @map("unassigned_by")
+
+  @@index([code])
+  @@map("tms_code_assignments")
+}
+
+model User {
+  id                String     @id @default(uuid()) @db.Uuid
+  accountId         String     @map("account_id") @db.Uuid
+  account           Account    @relation(fields: [accountId], references: [id])
+  /// Stored lower-case.
+  email             String
+  name              String?
+  role              UserRole   @default(CUSTOMER_USER)
+  status            UserStatus @default(INVITED)
+  passwordHash      String?    @map("password_hash")
+  passwordChangedAt DateTime?  @map("password_changed_at")
+  invitedAt         DateTime?  @map("invited_at")
+  invitedBy         String?    @map("invited_by")
+  activatedAt       DateTime?  @map("activated_at")
+  deactivatedAt     DateTime?  @map("deactivated_at")
+  lastSignInAt      DateTime?  @map("last_sign_in_at")
+  createdAt         DateTime   @default(now()) @map("created_at")
+  updatedAt         DateTime   @updatedAt @map("updated_at")
+
+  sessions       Session[]
+  passwordTokens PasswordToken[]
+
+  /// A user belongs to one account; the same email can exist once per account.
+  @@unique([accountId, email])
+  @@unique([id, accountId])
+  @@index([email])
+  @@map("users")
+}
+
+model Session {
+  /// SHA-256 of the cookie value. The raw token is never stored.
+  id         String   @id
+  userId     String   @map("user_id") @db.Uuid
+  accountId  String   @map("account_id") @db.Uuid
+  user       User     @relation(fields: [userId, accountId], references: [id, accountId], onDelete: Cascade)
+  account    Account  @relation(fields: [accountId], references: [id])
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+  expiresAt  DateTime @map("expires_at")
+  ip         String?
+  userAgent  String?  @map("user_agent")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+/// Single-use links for invitations (72 hours) and password resets.
+model PasswordToken {
+  id        String       @id @default(uuid()) @db.Uuid
+  /// SHA-256 of the token in the emailed link.
+  tokenHash String       @unique @map("token_hash")
+  userId    String       @map("user_id") @db.Uuid
+  accountId String       @map("account_id") @db.Uuid
+  user      User         @relation(fields: [userId, accountId], references: [id, accountId], onDelete: Cascade)
+  account   Account      @relation(fields: [accountId], references: [id])
+  purpose   TokenPurpose
+  expiresAt DateTime     @map("expires_at")
+  usedAt    DateTime?    @map("used_at")
+  createdAt DateTime     @default(now()) @map("created_at")
+  createdBy String?      @map("created_by")
+
+  @@index([userId])
+  @@map("password_tokens")
+}
+
+model Shipment {
+  id                       String         @id @default(uuid()) @db.Uuid
+  /// Stamped on first sync; never changes (trigger).
+  accountId                String         @map("account_id") @db.Uuid
+  account                  Account        @relation(fields: [accountId], references: [id])
+  tmsLoadId                String         @unique @map("tms_load_id")
+  /// The code the load was first synced under.
+  tmsCustomerCode          String         @map("tms_customer_code")
+  loadNumber               String         @map("load_number")
+  poNumber                 String?        @map("po_number")
+  bolNumber                String?        @map("bol_number")
+  customerReference        String?        @map("customer_reference")
+  status                   ShipmentStatus
+  tmsStatus                String         @map("tms_status")
+  originName               String?        @map("origin_name")
+  originCity               String         @map("origin_city")
+  originState              String         @map("origin_state")
+  originPostalCode         String?        @map("origin_postal_code")
+  destinationName          String?        @map("destination_name")
+  destinationCity          String         @map("destination_city")
+  destinationState         String         @map("destination_state")
+  destinationPostalCode    String?        @map("destination_postal_code")
+  pickupAppointmentStart   DateTime?      @map("pickup_appointment_start")
+  pickupAppointmentEnd     DateTime?      @map("pickup_appointment_end")
+  deliveryAppointmentStart DateTime?      @map("delivery_appointment_start")
+  deliveryAppointmentEnd   DateTime?      @map("delivery_appointment_end")
+  pickedUpAt               DateTime?      @map("picked_up_at")
+  deliveredAt              DateTime?      @map("delivered_at")
+  eta                      DateTime?
+  isLate                   Boolean        @default(false) @map("is_late")
+  lastLocationCity         String?        @map("last_location_city")
+  lastLocationState        String?        @map("last_location_state")
+  lastLocationAt           DateTime?      @map("last_location_at")
+  equipmentType            String?        @map("equipment_type")
+  weightLbs                Int?           @map("weight_lbs")
+  pieces                   Int?
+  tmsUpdatedAt             DateTime       @map("tms_updated_at")
+  firstSyncedAt            DateTime       @default(now()) @map("first_synced_at")
+  updatedAt                DateTime       @updatedAt @map("updated_at")
+
+  events          ShipmentEvent[]
+  alertDeliveries AlertDelivery[]
+
+  @@unique([id, accountId])
+  @@index([accountId, pickupAppointmentStart(sort: Desc)])
+  @@index([accountId, status])
+  @@index([accountId, tmsUpdatedAt(sort: Desc)])
+  @@map("shipments")
+}
+
+model ShipmentEvent {
+  id          String          @id @default(uuid()) @db.Uuid
+  shipmentId  String          @map("shipment_id") @db.Uuid
+  accountId   String          @map("account_id") @db.Uuid
+  shipment    Shipment        @relation(fields: [shipmentId, accountId], references: [id, accountId], onDelete: Cascade)
+  account     Account         @relation(fields: [accountId], references: [id])
+  tmsEventId  String          @map("tms_event_id")
+  status      ShipmentStatus?
+  description String
+  occurredAt  DateTime        @map("occurred_at")
+  city        String?
+  state       String?
+  createdAt   DateTime        @default(now()) @map("created_at")
+
+  @@unique([shipmentId, tmsEventId])
+  @@index([shipmentId, occurredAt])
+  @@map("shipment_events")
+}
+
+model AlertSetting {
+  accountId        String     @map("account_id") @db.Uuid
+  account          Account    @relation(fields: [accountId], references: [id])
+  event            AlertEvent
+  enabled          Boolean    @default(false)
+  /// Account users who receive the alert (inactive users are skipped at send time).
+  recipientUserIds String[]   @default([]) @map("recipient_user_ids") @db.Uuid
+  /// Outside addresses, such as a receiving dock inbox.
+  externalEmails   String[]   @default([]) @map("external_emails")
+  updatedAt        DateTime   @updatedAt @map("updated_at")
+  updatedBy        String?    @map("updated_by")
+
+  @@id([accountId, event])
+  @@map("alert_settings")
+}
+
+/// One row per load and event: the "email each event once per load" rule.
+model AlertDelivery {
+  id         String              @id @default(uuid()) @db.Uuid
+  accountId  String              @map("account_id") @db.Uuid
+  account    Account             @relation(fields: [accountId], references: [id])
+  shipmentId String              @map("shipment_id") @db.Uuid
+  shipment   Shipment            @relation(fields: [shipmentId], references: [id])
+  event      AlertEvent
+  status     AlertDeliveryStatus
+  recipients String[]            @default([])
+  detail     String?
+  createdAt  DateTime            @default(now()) @map("created_at")
+
+  @@unique([shipmentId, event])
+  @@index([accountId, createdAt])
+  @@map("alert_deliveries")
+}
+
+/// Append-only change history (UPDATE, DELETE and TRUNCATE are refused by triggers).
+model AuditEvent {
+  id         String    @id @default(uuid()) @db.Uuid
+  accountId  String    @map("account_id") @db.Uuid
+  account    Account   @relation(fields: [accountId], references: [id])
+  actorType  ActorType @map("actor_type")
+  actorEmail String?   @map("actor_email")
+  action     String
+  summary    String
+  details    Json?
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([accountId, createdAt(sort: Desc)])
+  @@map("audit_events")
+}
+
+model StaffUser {
+  id           String         @id @default(uuid()) @db.Uuid
+  email        String         @unique
+  name         String?
+  googleSub    String?        @unique @map("google_sub")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  lastSignInAt DateTime?      @map("last_sign_in_at")
+  sessions     StaffSession[]
+
+  @@map("staff_users")
+}
+
+model StaffSession {
+  /// SHA-256 of the cookie value.
+  id          String    @id
+  staffUserId String    @map("staff_user_id") @db.Uuid
+  staffUser   StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now()) @map("created_at")
+  lastSeenAt  DateTime  @default(now()) @map("last_seen_at")
+  expiresAt   DateTime  @map("expires_at")
+
+  @@index([staffUserId])
+  @@map("staff_sessions")
+}
+
+model SyncRun {
+  id            String    @id @default(uuid()) @db.Uuid
+  kind          String
+  startedAt     DateTime  @default(now()) @map("started_at")
+  finishedAt    DateTime? @map("finished_at")
+  codesSynced   Int       @default(0) @map("codes_synced")
+  loadsUpserted Int       @default(0) @map("loads_upserted")
+  apiCalls      Int       @default(0) @map("api_calls")
+  errors        Json?
+
+  @@index([startedAt(sort: Desc)])
+  @@map("sync_runs")
+}

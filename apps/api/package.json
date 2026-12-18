@@ -1,0 +1,28 @@
+{
+  "name": "@portal/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "prisma": {
+    "schema": "prisma/schema.prisma"
+  },
+  "scripts": {
+    "generate": "prisma generate",
+    "typecheck": "prisma generate && tsc -p tsconfig.json",
+    "test": "prisma generate && vitest run --passWithNoTests",
+    "test:integration": "prisma generate && vitest run -c vitest.integration.config.ts",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev"
+  },
+  "dependencies": {
+    "@portal/shared": "*",
+    "@prisma/client": "6.19.3",
+    "prisma": "6.19.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.19.0",
+    "pg": "^8.16.0",
+    "@types/pg": "^8.15.0",
+    "tsx": "^4.20.0"
+  }
+}
