@@ -18,6 +18,7 @@ at `admin.ourportaldomain.com`.
 | `packages/shared`  | Rules shared by every app: slugs, accent-color contrast, time zones, statuses      |
 | `infra/terraform`  | AWS infrastructure: shared, staging and production stacks                          |
 | `deploy`           | Host deploy script (run through SSM) and the container smoke test                  |
+| `e2e`              | Browser acceptance tests (Playwright), run in CI against the container stack       |
 | `docs`             | [Plan](docs/PLAN.md), [deployment](docs/deployment.md), [cutover](docs/cutover.md) |
 
 ## Run it with Docker
@@ -33,6 +34,22 @@ Open <http://acme.localhost:8080> or <http://globex.localhost:8080> and sign in 
 The admin dashboard is at <http://admin.localhost:8080>. Locally it offers a development
 sign-in for any `@northbound.example` address; staging and production use Google sign-in
 limited to the company's Workspace domain.
+
+## Browser acceptance tests
+
+The acceptance checks run in Chromium against the Docker stack above, on every push in CI. The
+HTML report, with a screenshot of each check, is uploaded as the `acceptance-report` artifact.
+
+```bash
+cd e2e
+npm ci && npx playwright install chromium
+npx playwright test                # report: e2e/playwright-report/index.html
+```
+
+Run them on a freshly seeded stack: they invite users, switch alerts and deactivate and
+reactivate Globex. The set-password links allow 5 checks per 15 minutes, so a second run within
+15 minutes is refused at the invitation test. For a development stack, set `E2E_PORT` and
+`E2E_MAIL_LOG` (a command that prints the API log, where development emails are written).
 
 ## Development
 

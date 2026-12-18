@@ -1,0 +1,15 @@
+{
+  "name": "portal-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Browser acceptance tests. Kept out of the npm workspaces so Playwright never reaches the application image.",
+  "scripts": {
+    "test": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "@types/node": "^20.19.0",
+    "typescript": "~5.9.3"
+  }
+}
