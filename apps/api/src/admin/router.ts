@@ -6,6 +6,7 @@ import { spa } from '../http/spa';
 import { staffAuthRoutes } from '../staff/auth-routes';
 import { requireStaff, StaffSessions } from '../staff/session';
 import { adminAccountRoutes } from './accounts';
+import { adminCodeRoutes } from './codes';
 
 /** Everything served on admin.<base>. Customer routes are never mounted here. */
 export function adminApp(deps: AppDeps): Router {
@@ -18,6 +19,7 @@ export function adminApp(deps: AppDeps): Router {
   // Everything below needs a staff session.
   r.use('/api', requireStaff);
   r.use(adminAccountRoutes(deps));
+  r.use(adminCodeRoutes(deps));
   r.use('/api', apiNotFound);
   r.use(spa(deps.config.adminDistDir, 'admin dashboard'));
   return r;
