@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { RequireStaff } from './components/RequireStaff';
 import { AccountPage } from './pages/AccountPage';
 import { AccountsPage } from './pages/AccountsPage';
+import { AlertsTab } from './pages/AlertsTab';
 import { CodesTab } from './pages/CodesTab';
 import { HistoryTab } from './pages/HistoryTab';
 import { NewAccountPage } from './pages/NewAccountPage';
@@ -20,6 +21,7 @@ export function App() {
           <Route index element={<SettingsTab />} />
           <Route path="codes" element={<CodesTab />} />
           <Route path="users" element={<UsersTab />} />
+          <Route path="alerts" element={<AlertsTab />} />
           <Route path="history" element={<HistoryTab />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

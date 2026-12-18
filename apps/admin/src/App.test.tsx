@@ -71,6 +71,16 @@ function fakeApi(opts: { signedIn?: boolean; mailFails?: boolean } = {}) {
     ],
   ]);
   const calls: Array<{ method: string; path: string; body: unknown }> = [];
+  const alertItems = (['PICKED_UP', 'LATE', 'DELIVERED'] as const).map((event) => ({
+    event,
+    label: { PICKED_UP: 'Picked up', LATE: 'Running late', DELIVERED: 'Delivered' }[event],
+    description: '',
+    enabled: false,
+    recipientUserIds: [] as string[],
+    externalEmails: [] as string[],
+    updatedAt: null as string | null,
+    updatedBy: null as string | null,
+  }));
 
   const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = new URL(String(input), 'https://admin.portal.test');
@@ -197,6 +207,22 @@ function fakeApi(opts: { signedIn?: boolean; mailFails?: boolean } = {}) {
             }
           : { user, emailSent: true },
       );
+    }
+    if ((m = url.pathname.match(/^\/api\/accounts\/(\w+)\/alerts$/))) {
+      return json(200, {
+        items: alertItems,
+        users: users
+          .get(m[1]!)!
+          .map(({ id, email, name, status }) => ({ id, email, name, status })),
+      });
+    }
+    if ((m = url.pathname.match(/^\/api\/accounts\/(\w+)\/alerts\/(\w+)$/)) && method === 'PUT') {
+      const item = alertItems.find((i) => i.event === m![2])!;
+      Object.assign(item, body, {
+        updatedAt: '2026-12-18T15:00:00.000Z',
+        updatedBy: 'pat@buckeyefreight.test',
+      });
+      return json(200, item);
     }
     if ((m = url.pathname.match(/^\/api\/accounts\/(\w+)\/history$/))) {
       return json(200, {
@@ -377,6 +403,28 @@ describe('an account', () => {
       await screen.findByText(/This account is deactivated: its users cannot sign in/),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reactivate account' })).toBeInTheDocument();
+  });
+
+  it('turns an alert on for account users and outside addresses', async () => {
+    useApi();
+    const user = userEvent.setup();
+    renderApp('/accounts/a1/alerts');
+    const card = (await screen.findByRole('heading', { name: 'Running late' })).closest('section')!;
+    const scope = within(card);
+    await user.click(scope.getByRole('switch', { name: 'Running late alert' }));
+    await user.click(scope.getByRole('checkbox', { name: /Lee Admin/ }));
+    await user.type(
+      scope.getByRole('textbox', { name: 'Add an address to the Running late alert' }),
+      'dock@globex.example{Enter}',
+    );
+    await user.click(scope.getByRole('button', { name: 'Save' }));
+    expect(await scope.findByText('Saved.')).toBeInTheDocument();
+    const put = api.calls.find((c) => c.method === 'PUT');
+    expect(put).toEqual({
+      method: 'PUT',
+      path: '/api/accounts/a1/alerts/LATE',
+      body: { enabled: true, recipientUserIds: ['u1'], externalEmails: ['dock@globex.example'] },
+    });
   });
 
   it('shows the account history', async () => {
