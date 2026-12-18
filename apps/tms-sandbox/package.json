@@ -1,6 +1,6 @@
 {
   "name": "@portal/tms-sandbox",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Stand-in for the TMS REST API (sandbox data, 60 calls/minute) for development, tests and staging.",

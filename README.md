@@ -4,22 +4,51 @@ One codebase, one database and one deployment that serves a branded tracking por
 customer at its own subdomain (`acme.ourportaldomain.com`), plus an internal admin dashboard
 at `admin.ourportaldomain.com`.
 
-> Work in progress. See [docs/PLAN.md](docs/PLAN.md) for the milestones and the step each
-> pull request delivers.
+<img src="docs/images/ops-7-portal.png" width="720" alt="A customer's shipments in their own branded portal">
+
+**Version 1.0.0.** All three milestones are done. [docs/PLAN.md](docs/PLAN.md) lists the pull
+request behind each step and where each acceptance check is tested.
+
+## What it does
+
+- **A portal per customer.** Each account has its own subdomain, logo, accent color (with a
+  4.5:1 contrast check), time zone and invoice setting. The sign-in page is branded before
+  anyone signs in. An unknown or deactivated subdomain shows a plain "Portal not found" page.
+- **Separated data.** TMS codes map to exactly one account, enforced in the database. Every
+  customer request is filtered by account in the code and again by PostgreSQL row-level
+  security. Another account's shipment answers 404, sessions are scoped to one subdomain, and
+  rate confirmations are never shown.
+- **Admin dashboard** for staff, with Google sign-in. It covers accounts, TMS codes with a
+  Check, users and invitations, alerts, deactivation and an append-only change history.
+- **Customer admins** invite and manage their own team and alert settings.
+- **Alert emails** (picked up, running late, delivered) per account, branded, sent once per
+  event per load, with a proof-of-delivery link.
+- **First-customer move**: a script that imports the current customer with their existing
+  passwords, rehearsed in CI. The old address redirects with the path kept.
+
+## Documentation
+
+| Document                               | For                                                      |
+| -------------------------------------- | -------------------------------------------------------- |
+| [Operations guide](docs/ops-guide.md)  | Setting up a new customer portal, with screenshots       |
+| [Deployment](docs/deployment.md)       | AWS infrastructure, configuration, deploys, alert emails |
+| [First-customer move](docs/cutover.md) | Rehearsing and running the move from the old portal      |
+| [Plan and acceptance](docs/PLAN.md)    | The pull request for each step, and the acceptance tests |
+| [Release notes](CHANGELOG.md)          | What each version contains                               |
 
 ## Repository layout
 
-| Path               | What it is                                                                         |
-| ------------------ | ---------------------------------------------------------------------------------- |
-| `apps/api`         | Express API, TMS sync worker, Prisma schema and migrations                         |
-| `apps/web`         | Customer portal (React + Vite), served on each account's subdomain                 |
-| `apps/admin`       | Internal admin dashboard (React + Vite), served on `admin.<base domain>`           |
-| `apps/tms-sandbox` | Stand-in for the TMS REST API, for local development and CI                        |
-| `packages/shared`  | Rules shared by every app: slugs, accent-color contrast, time zones, statuses      |
-| `infra/terraform`  | AWS infrastructure: shared, staging and production stacks                          |
-| `deploy`           | Host deploy script (run through SSM) and the container smoke test                  |
-| `e2e`              | Browser acceptance tests (Playwright), run in CI against the container stack       |
-| `docs`             | [Plan](docs/PLAN.md), [deployment](docs/deployment.md), [cutover](docs/cutover.md) |
+| Path               | What it is                                                                    |
+| ------------------ | ----------------------------------------------------------------------------- |
+| `apps/api`         | Express API, TMS sync worker, Prisma schema and migrations                    |
+| `apps/web`         | Customer portal (React + Vite), served on each account's subdomain            |
+| `apps/admin`       | Internal admin dashboard (React + Vite), served on `admin.<base domain>`      |
+| `apps/tms-sandbox` | Stand-in for the TMS REST API, for local development and CI                   |
+| `packages/shared`  | Rules shared by every app: slugs, accent-color contrast, time zones, statuses |
+| `infra/terraform`  | AWS infrastructure: shared, staging and production stacks                     |
+| `deploy`           | Host deploy script (run through SSM) and the container smoke test             |
+| `e2e`              | Browser acceptance tests (Playwright), run in CI against the container stack  |
+| `docs`             | Operations guide, deployment, cutover runbook and plan (see above)            |
 
 ## Run it with Docker
 

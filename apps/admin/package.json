@@ -1,6 +1,6 @@
 {
   "name": "@portal/admin",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "description": "Internal admin dashboard on admin.<base>: accounts, branding, TMS codes, users and history.",

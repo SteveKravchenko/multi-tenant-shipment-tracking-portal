@@ -1,0 +1,97 @@
+# Release notes
+
+## 1.0.0 (2026-12-18)
+
+The single-customer tracking portal becomes a multi-tenant one: one codebase, one database and
+one deployment, with a branded portal per customer at its own subdomain and an admin
+dashboard for staff. All three milestones are complete; [docs/PLAN.md](docs/PLAN.md) maps each
+pull request and each acceptance check to its tests.
+
+### Customer portals
+
+- Each account has a name, an immutable subdomain (3 to 30 of `a-z`, `0-9` and `-`; `www`,
+  `admin`, `api`, `app`, `mail` and `status` are reserved), a logo (PNG, JPG or sanitized SVG
+  up to 1 MB), an accent color with a 4.5:1 contrast check, a time zone, an invoice setting
+  and an active or inactive status.
+- The sign-in page is branded before sign-in. An unknown or inactive subdomain shows a plain
+  "Portal not found" page with the main phone number and does not reveal whether it existed.
+- Shipments list, search, CSV export, timeline and documents (BOL, POD, and invoices when
+  allowed), with every time in the account's time zone. Rate confirmations are never shown.
+
+### Data separation
+
+- Each TMS code belongs to exactly one account, enforced in the database. Sync pulls every
+  code on an active account; a code seen for the first time gets a 90-day backfill.
+- A shipment's account is stamped when it is first synced; when a code moves, only new loads
+  follow it.
+- Every customer query filters by account, and PostgreSQL row-level security filters again.
+  Another account's shipment, document or timeline answers 404.
+- A user belongs to one account. Signing in at another subdomain gives the usual "wrong email
+  or password". Session cookies are host-only (`__Host-`), so a session never reaches another
+  subdomain.
+
+### Admin dashboard and roles
+
+- Google sign-in limited to the company Workspace domain; customer sessions get 401.
+- Accounts list with users, shipments in the last 30 days and last customer sign-in,
+  searchable. Account form with a live preview of the header and a button in the chosen
+  color.
+- TMS codes with a **Check** that shows the TMS customer name and 30-day load count.
+- Users: invite as admin or user, resend, deactivate. Invitations reuse the password email;
+  links work once and expire after 72 hours. Customers cannot remove their last active admin;
+  staff can.
+- Deactivating an account signs everyone out, blocks sign-ins, stops emails and stops syncing.
+  Data is kept, and reactivation restores everything.
+- An append-only change history that nobody can edit.
+
+### Alerts
+
+- Picked up, running late and delivered alerts per account, each on or off with its own
+  recipients (account users or outside addresses).
+- Branded emails through Amazon SES that link to the account's own portal, sent once per
+  event per load. The delivered email carries a proof-of-delivery link valid for 30 days.
+
+### First-customer move
+
+- `node dist/cutover.js` checks, imports (with a dry run), verifies and enables alerts for the
+  current customer, keeping their users' existing bcrypt passwords.
+- The old address redirects to the customer's subdomain for six months, keeping the path, and
+  old load-number links still open the right shipment.
+- A full rehearsal (`deploy/cutover-rehearsal.sh`) runs in CI against the container stack.
+
+### Engineering
+
+- CI on every push: lint, typecheck and unit tests; integration tests on PostgreSQL 15 with a
+  migration drift check and the isolation suite; the production build; the container stack
+  with a smoke test, the cutover rehearsal and Playwright browser acceptance tests; Terraform
+  and shell-script checks.
+- Terraform for AWS (wildcard Route 53 record and ACM certificate on the ALB, staging and
+  production), and a deploy workflow that rolls out through SSM.
+- `npm audit` reports no vulnerabilities; Dependabot raises grouped updates.
+
+### Before going live
+
+These steps need access this repository does not have, so they are not done yet:
+
+1. **Connect the real TMS.** The repository did not include the old portal's code, so
+   `apps/api/src/tms` implements an assumed REST contract, mirrored by `apps/tms-sandbox`. Put
+   the existing API client, status mapping and ETA logic behind the `TmsApi` interface in
+   `apps/api/src/tms/types.ts` unchanged, then run the sync tests against it.
+2. **Create the infrastructure** with Terraform and the GitHub environments, as in
+   [docs/deployment.md](docs/deployment.md) (one-time setup). Nothing has been applied to AWS
+   yet.
+3. **Email and sign-in.** Verify the sending domain in SES and request production access.
+   Create the Google OAuth client for the Workspace domain.
+4. **Move the first customer.** Export the old portal's account, users and alert settings in
+   the `legacy-portal-export/v1` format (the format is defined here; the export query must be
+   written against the old database). Rehearse on a production copy, then follow move day in
+   [docs/cutover.md](docs/cutover.md).
+
+### Planned upgrades
+
+Dependabot proposed these major versions on its first run. Each needs code changes, so they
+were closed for this release and are left for a planned upgrade:
+
+- **Node 22**, then tsup 9 and Vitest 5, which require it. The runtime image and CI use Node 20.
+- **Prisma 7**: client and CLI together, with its new configuration and driver adapters.
+- **React 19** with `@vitejs/plugin-react` 6 and Vite 7 for the web and admin apps.
