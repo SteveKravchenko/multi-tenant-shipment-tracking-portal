@@ -82,3 +82,10 @@ export function admin(app: Express, cookie?: string) {
     delete: (path: string) => wrap(request(app).delete(path)),
   };
 }
+
+/** The token from a set-password link in an email body. */
+export function linkToken(text: string): string {
+  const m = text.match(/#token=([A-Za-z0-9_-]+)/);
+  if (!m) throw new Error('no link in email');
+  return decodeURIComponent(m[1]!);
+}
