@@ -3,7 +3,9 @@ import { loadConfig } from './config';
 import { prisma } from './db/prisma';
 import { TenantResolver } from './http/tenant';
 import { BackgroundTasks } from './lib/tasks';
+import { SlidingWindowLimiter } from './lib/rate-limiter';
 import { LogMailer } from './mail/mailer';
+import { TmsHttpClient } from './tms/client';
 import { createLogger } from './logger';
 
 const config = loadConfig();
@@ -16,6 +18,14 @@ const app = createApp({
   tenants: new TenantResolver(prisma, config.tenantCacheMs),
   mailer: new LogMailer((obj, msg) => logger.info(obj, msg)),
   tasks: new BackgroundTasks(logger),
+  tms: new TmsHttpClient({
+    baseUrl: config.tms.baseUrl,
+    apiKey: config.tms.apiKey,
+    limiter: new SlidingWindowLimiter(config.tms.webCallsPerMinute),
+    // A person is waiting: fail fast rather than queue behind retries.
+    maxAttempts: 2,
+    timeoutMs: 15_000,
+  }),
 });
 
 const server = app.listen(config.port, () => {
