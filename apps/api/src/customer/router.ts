@@ -1,6 +1,7 @@
 import express, { Router } from 'express';
 import { type AppDeps } from '../app';
-import { apiNotFound } from '../http/errors';
+import { LOGO_HEADERS, LOGO_TYPES } from '../branding/logo-service';
+import { apiNotFound, notFound } from '../http/errors';
 import { sameOriginOnly } from '../http/security';
 import { spa } from '../http/spa';
 import { customerAuthRoutes } from './auth-routes';
@@ -20,6 +21,20 @@ export function customerApp(deps: AppDeps): Router {
   r.get('/api/branding', (req, res) => {
     res.set('Cache-Control', 'no-cache');
     res.json(publicBranding(req.tenant!));
+  });
+
+  // Public: the sign-in page and emails show the logo before anyone signs in.
+  r.get('/api/branding/logo', async (req, res) => {
+    const t = req.tenant!;
+    if (!t.logoKey || !t.logoContentType || !LOGO_TYPES.has(t.logoContentType)) throw notFound();
+    const logo = await deps.storage.get(t.logoKey);
+    if (!logo) throw notFound();
+    res.set(LOGO_HEADERS);
+    res.set(
+      'Cache-Control',
+      req.query.v ? 'public, max-age=31536000, immutable' : 'public, max-age=300',
+    );
+    res.type(t.logoContentType).send(logo.body);
   });
 
   const sessions = new CustomerSessions(deps.config);

@@ -235,6 +235,7 @@ describe('5. rate confirmations never, invoices only where allowed', () => {
  */
 const PUBLIC_ROUTES = [
   'GET /api/branding',
+  'GET /api/branding/logo',
   'POST /api/auth/forgot-password',
   'POST /api/auth/password-link',
   'POST /api/auth/set-password',

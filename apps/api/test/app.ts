@@ -4,6 +4,7 @@ import { prisma } from '../src/db/prisma';
 import { TenantResolver } from '../src/http/tenant';
 import { BackgroundTasks } from '../src/lib/tasks';
 import { MemoryMailer } from '../src/mail/mailer';
+import { MemoryObjectStore } from '../src/storage/object-store';
 import { FakeTms } from './fake-tms';
 import { createLogger } from '../src/logger';
 
@@ -33,9 +34,10 @@ export function buildTestApp(env: Record<string, string> = {}) {
   const mailer = new MemoryMailer();
   const tasks = new BackgroundTasks(logger);
   const tms = new FakeTms();
-  const deps = { config, db: prisma, logger, tenants, mailer, tasks, tms };
+  const storage = new MemoryObjectStore();
+  const deps = { config, db: prisma, logger, tenants, mailer, tasks, tms, storage };
   const app = createApp(deps);
-  return { app, config, tenants, mailer, tasks, tms, deps };
+  return { app, config, tenants, mailer, tasks, tms, storage, deps };
 }
 
 export const hostFor = (slug: string) => `${slug}.${TEST_BASE_DOMAIN}`;

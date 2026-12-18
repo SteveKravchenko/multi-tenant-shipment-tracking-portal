@@ -14,6 +14,7 @@ import { securityHeaders } from './http/security';
 import { type TenantResolver } from './http/tenant';
 import { type BackgroundTasks } from './lib/tasks';
 import { type Mailer } from './mail/mailer';
+import { type ObjectStore } from './storage/object-store';
 import { type TmsApi } from './tms/types';
 import './http/types';
 
@@ -26,6 +27,7 @@ export interface AppDeps {
   tasks: BackgroundTasks;
   /** TMS client for on-click work (documents, Check), on the web share of the call budget. */
   tms: TmsApi;
+  storage: ObjectStore;
 }
 
 export function createApp(deps: AppDeps): Express {
