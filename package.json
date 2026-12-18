@@ -28,6 +28,22 @@
     "prettier": "^3.6.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.0",
-    "vitest": "^3.2.4"
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "^3.22.6",
+      "deepmerge-ts": "^8.0.2"
+    },
+    "vitest": {
+      "vite": "$vite"
+    },
+    "@vitest/mocker": {
+      "vite": "$vite"
+    },
+    "tsup": {
+      "esbuild": "^0.28.2"
+    }
   }
 }

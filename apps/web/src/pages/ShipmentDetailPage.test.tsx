@@ -83,10 +83,7 @@ function renderAt(path: string) {
   return render(
     <QueryClientProvider client={qc}>
       <BrandingProvider>
-        <MemoryRouter
-          initialEntries={[path]}
-          future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-        >
+        <MemoryRouter initialEntries={[path]}>
           <App />
           <Where />
         </MemoryRouter>

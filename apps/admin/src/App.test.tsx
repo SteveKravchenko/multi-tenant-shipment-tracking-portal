@@ -249,10 +249,7 @@ function fakeApi(opts: { signedIn?: boolean; mailFails?: boolean } = {}) {
 function renderApp(path: string) {
   return render(
     <QueryClientProvider client={createQueryClient()}>
-      <MemoryRouter
-        initialEntries={[path]}
-        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
-      >
+      <MemoryRouter initialEntries={[path]}>
         <App />
       </MemoryRouter>
     </QueryClientProvider>,

@@ -42,7 +42,9 @@ export const updateAlertSchema = z
           .string()
           .trim()
           .max(254)
-          .refine(isValidEmail, (v) => ({ message: `${v} is not a valid email address.` }))
+          .refine(isValidEmail, {
+            error: (issue) => `${String(issue.input)} is not a valid email address.`,
+          })
           .transform(normalizeEmail),
       )
       .max(MAX_EXTERNAL_EMAILS, `Add at most ${MAX_EXTERNAL_EMAILS} outside addresses.`),

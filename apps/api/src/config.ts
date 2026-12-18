@@ -48,7 +48,7 @@ const schema = z.object({
   RESET_TOKEN_HOURS: z.coerce.number().positive().default(2),
   INVITE_TOKEN_HOURS: z.coerce.number().positive().default(72),
   /** Sign-in and reset throttling. Disabled only in tests that do not exercise it. */
-  RATE_LIMIT_ENABLED: bool.default('true'),
+  RATE_LIMIT_ENABLED: bool.default(true),
 
   /** Seconds an account lookup by slug may be cached in memory (0 disables). */
   TENANT_CACHE_SECONDS: z.coerce.number().min(0).default(10),
@@ -100,7 +100,7 @@ const schema = z.object({
     .transform((v) => v.toLowerCase())
     .optional(),
   /** Email-only staff sign-in for local development and automated tests. Never in production. */
-  STAFF_DEV_SIGN_IN: bool.default('false'),
+  STAFF_DEV_SIGN_IN: bool.default(false),
   STAFF_SESSION_HOURS: z.coerce.number().positive().default(12),
   STAFF_IDLE_HOURS: z.coerce.number().positive().default(2),
 
