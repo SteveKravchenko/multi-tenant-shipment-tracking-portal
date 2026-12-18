@@ -8,6 +8,7 @@ import { LogMailer } from './mail/mailer';
 import { createObjectStore } from './storage/create';
 import { TmsHttpClient } from './tms/client';
 import { createLogger } from './logger';
+import { GoogleOidc } from './staff/google';
 
 const config = loadConfig();
 const logger = createLogger(config.logLevel);
@@ -28,6 +29,14 @@ const app = createApp({
     timeoutMs: 15_000,
   }),
   storage: createObjectStore(config),
+  google:
+    config.staff.googleClientId && config.staff.googleClientSecret
+      ? new GoogleOidc({
+          clientId: config.staff.googleClientId,
+          clientSecret: config.staff.googleClientSecret,
+          domain: config.staff.domain,
+        })
+      : null,
 });
 
 const server = app.listen(config.port, () => {

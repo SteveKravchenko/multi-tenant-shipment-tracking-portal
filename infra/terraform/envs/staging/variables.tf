@@ -19,6 +19,10 @@ variable "db_instance_class" {
   type = string
 }
 
+variable "staff_google_domain" {
+  type = string
+}
+
 variable "email_domain" {
   type = string
 }

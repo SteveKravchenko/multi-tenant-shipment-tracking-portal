@@ -1,5 +1,4 @@
-import { Router, type RequestHandler } from 'express';
-import { rateLimit } from 'express-rate-limit';
+import { Router } from 'express';
 import { z } from 'zod';
 import { normalizeEmail } from '@portal/shared';
 import { type AppDeps } from '../app';
@@ -8,6 +7,7 @@ import { hashPassword, passwordProblem, verifyPassword } from '../auth/passwords
 import { hashToken } from '../auth/tokens';
 import { withTenant } from '../db/tenant';
 import { badRequest, HttpError } from '../http/errors';
+import { limiter } from '../http/rate-limit';
 import { type CustomerSessions, requireCustomer } from './session';
 
 const WRONG_CREDENTIALS = 'Wrong email or password.';
@@ -17,23 +17,6 @@ const credentials = z.object({
   email: z.string().trim().min(1).max(254),
   password: z.string().min(1).max(200),
 });
-
-function limiter(enabled: boolean, limit: number, windowMinutes: number): RequestHandler {
-  if (!enabled) return (_req, _res, next) => next();
-  return rateLimit({
-    windowMs: windowMinutes * 60_000,
-    limit,
-    standardHeaders: 'draft-7',
-    legacyHeaders: false,
-    keyGenerator: (req) => `${req.ip}|${String(req.headers.host)}`,
-    handler: (_req, res) => {
-      res.status(429).json({
-        error: 'too_many_requests',
-        message: 'Too many attempts. Wait a few minutes and try again.',
-      });
-    },
-  });
-}
 
 export function customerAuthRoutes(deps: AppDeps, sessions: CustomerSessions): Router {
   const { config } = deps;

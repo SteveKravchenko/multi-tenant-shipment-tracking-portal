@@ -36,6 +36,8 @@ module "environment" {
   deletion_protection         = true
   log_retention_days          = 90
 
+  staff_google_domain = var.staff_google_domain
+
   email_domain          = var.email_domain
   mail_from             = var.mail_from
   create_email_identity = var.create_email_identity

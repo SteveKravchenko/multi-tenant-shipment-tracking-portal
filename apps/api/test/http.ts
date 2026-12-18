@@ -1,7 +1,7 @@
 import request, { type Response } from 'supertest';
 import { type Express } from 'express';
 import { hashPassword } from '../src/auth/passwords';
-import { hostFor, originFor } from './app';
+import { ADMIN_HOST, ADMIN_ORIGIN, hostFor, originFor, STAFF_DOMAIN } from './app';
 
 export const PASSWORD = 'correct horse battery';
 
@@ -36,6 +36,41 @@ export function on(app: Express, slug: string, cookie?: string) {
   const origin = originFor(slug);
   const wrap = (t: request.Test) => {
     t.set('Host', host).set('Origin', origin);
+    if (cookie) t.set('Cookie', cookie);
+    return t;
+  };
+  return {
+    get: (path: string) => wrap(request(app).get(path)),
+    post: (path: string) => wrap(request(app).post(path)),
+    patch: (path: string) => wrap(request(app).patch(path)),
+    put: (path: string) => wrap(request(app).put(path)),
+    delete: (path: string) => wrap(request(app).delete(path)),
+  };
+}
+
+/** "name=value" of the staff session cookie in a response. */
+export function staffCookie(res: Response): string {
+  const raw = res.headers['set-cookie'] as unknown as string[] | undefined;
+  const first = raw?.find((c) => c.includes('portal_staff=') && !c.includes('portal_staff=;'));
+  if (!first) throw new Error(`no staff session cookie in response (${res.status} ${res.text})`);
+  return first.split(';')[0]!;
+}
+
+/** Signs a staff member in through the dev sign-in (enabled in tests only). */
+export async function staffSignIn(app: Express, local = 'ops') {
+  const res = await request(app)
+    .post('/api/auth/dev-sign-in')
+    .set('Host', ADMIN_HOST)
+    .set('Origin', ADMIN_ORIGIN)
+    .send({ email: `${local}@${STAFF_DOMAIN}` });
+  if (res.status !== 200) throw new Error(`staff sign-in failed: ${res.status} ${res.text}`);
+  return staffCookie(res);
+}
+
+/** A request on the admin host, as the admin dashboard would send it. */
+export function admin(app: Express, cookie?: string) {
+  const wrap = (t: request.Test) => {
+    t.set('Host', ADMIN_HOST).set('Origin', ADMIN_ORIGIN);
     if (cookie) t.set('Cookie', cookie);
     return t;
   };

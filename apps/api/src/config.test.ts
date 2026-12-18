@@ -6,6 +6,9 @@ const base = {
   PORTAL_BASE_DOMAIN: 'OurPortalDomain.com',
   TMS_BASE_URL: 'https://tms.example.com',
   TMS_API_KEY: 'key',
+  GOOGLE_CLIENT_ID: 'client.apps.googleusercontent.com',
+  GOOGLE_CLIENT_SECRET: 'secret',
+  STAFF_GOOGLE_DOMAIN: 'Brokerage.com',
 };
 
 describe('loadConfig', () => {
@@ -57,5 +60,16 @@ describe('loadConfig', () => {
     });
     expect(c.legacy.hosts).toEqual(['tracking.old.com', 'portal.old.com']);
     expect(c.legacy.until?.toISOString()).toBe('2027-06-30T00:00:00.000Z');
+  });
+
+  it('requires Google sign-in settings in production and never allows dev sign-in there', () => {
+    const { GOOGLE_CLIENT_SECRET: _s, ...noSecret } = base;
+    expect(() => loadConfig({ ...noSecret, NODE_ENV: 'production' })).toThrow(/GOOGLE_CLIENT_ID/);
+    expect(() =>
+      loadConfig({ ...base, NODE_ENV: 'production', STAFF_DEV_SIGN_IN: 'true' }),
+    ).toThrow(/STAFF_DEV_SIGN_IN/);
+    const c = loadConfig({ ...base, NODE_ENV: 'production' });
+    expect(c.staff.domain).toBe('brokerage.com');
+    expect(c.staff.devSignIn).toBe(false);
   });
 });
