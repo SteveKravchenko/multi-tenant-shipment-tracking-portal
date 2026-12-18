@@ -2,7 +2,7 @@ import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../db/prisma';
 import { createAccount, createUser, uniq } from '../../test/factories';
 import { buildTestApp } from '../../test/app';
-import { on, PASSWORD, passwordHash, sessionCookie, signIn } from '../../test/http';
+import { linkToken, on, PASSWORD, passwordHash, sessionCookie, signIn } from '../../test/http';
 
 afterAll(() => prisma.$disconnect());
 
@@ -22,12 +22,6 @@ async function setup() {
     passwordHash: await passwordHash(),
   });
   return { acme, globex, alice, bob };
-}
-
-function linkToken(text: string): string {
-  const m = text.match(/#token=([A-Za-z0-9_-]+)/);
-  if (!m) throw new Error('no link in email');
-  return decodeURIComponent(m[1]!);
 }
 
 describe('sign-in', () => {

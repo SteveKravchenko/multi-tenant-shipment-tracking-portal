@@ -281,6 +281,44 @@ describe('route inventory', () => {
     }
   });
 
+  it('lets an admin see and change only their own account’s users, on every :userId route', async () => {
+    const aAdmin = await createUser(A.account.id, {
+      role: 'CUSTOMER_ADMIN',
+      passwordHash: await passwordHash(),
+    });
+    const bAdmin = await createUser(B.account.id, {
+      role: 'CUSTOMER_ADMIN',
+      passwordHash: await passwordHash(),
+    });
+    const api = on(app, A.account.slug, await signIn(app, A.account.slug, aAdmin.email));
+    const team = await api.get('/api/team');
+    expect(team.status).toBe(200);
+    const teamIds = ids(team.body);
+    expect(teamIds).toContain(aAdmin.id);
+    expect(teamIds).not.toContain(B.user.id);
+    expect(teamIds).not.toContain(bAdmin.id);
+
+    const userRoutes = routes.filter((r) => r.includes(':userId'));
+    expect(userRoutes.length).toBeGreaterThanOrEqual(4);
+    for (const route of userRoutes) {
+      const [method, path] = route.split(' ') as [string, string];
+      const m = method.toLowerCase() as 'get' | 'post' | 'patch' | 'put' | 'delete';
+      for (const target of [B.user, bAdmin]) {
+        const res = await api[m](path.replace(':userId', target.id)).send({
+          role: 'CUSTOMER_USER',
+          name: 'changed',
+        });
+        expect(res.status, route).toBe(404);
+      }
+    }
+    const after = await prisma.user.findMany({ where: { id: { in: [B.user.id, bAdmin.id] } } });
+    for (const u of after) {
+      expect(u.status).toBe('ACTIVE');
+      expect(u.name).toBeNull();
+    }
+    expect(after.find((u) => u.id === bAdmin.id)!.role).toBe('CUSTOMER_ADMIN');
+  });
+
   it('answers 404 on every :id route when the id belongs to another account', async () => {
     const idRoutes = routes.filter((r) => r.includes(':id') && !PUBLIC_ROUTES.includes(r));
     for (const route of idRoutes) {
