@@ -82,7 +82,7 @@ reactivate Globex. The set-password links allow 5 checks per 15 minutes, so a se
 
 ## Development
 
-Requirements: Node.js 20+, PostgreSQL 15+.
+Requirements: Node.js 24+, PostgreSQL 15+.
 
 ```bash
 npm install
