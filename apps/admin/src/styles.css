@@ -573,10 +573,75 @@ h1 .pill {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.preview-window {
+  border: 1px solid #e5e7eb;
+  border-top: 0;
+  background: #f6f7f9;
+}
+.preview-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.45rem 0.6rem;
+  color: #fff;
+  font-size: 0.78rem;
+}
+.preview-chip {
+  background: #fff;
+  border-radius: 4px;
+  padding: 2px 6px;
+  display: inline-flex;
+  align-items: center;
+  max-width: 45%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.preview-chip img {
+  height: 20px;
+  max-width: 110px;
+  object-fit: contain;
+}
+.preview-nav {
+  flex: 1;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.preview-signout {
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 4px;
+  padding: 1px 6px;
+}
+.preview-body {
+  padding: 0.6rem;
+  display: grid;
+  gap: 0.4rem;
+}
+.preview-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.8rem;
+}
+.preview-link {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.preview-row .preview-button {
+  padding: 0.2rem 0.55rem;
+}
+.preview-line {
+  height: 8px;
+  background: #e5e7eb;
+  border-radius: 4px;
+}
+.preview-line.short {
+  width: 60%;
+}
 .preview-page {
   position: relative;
   background: #f6f7f9;
-  height: 300px;
+  height: 260px;
   border: 1px solid #e5e7eb;
   border-top: 0;
   border-radius: 0 0 8px 8px;
@@ -651,4 +716,7 @@ ol.history time {
   color: var(--muted);
   font-size: 0.9rem;
   grid-row: span 2;
+}
+.data td.when {
+  white-space: nowrap;
 }

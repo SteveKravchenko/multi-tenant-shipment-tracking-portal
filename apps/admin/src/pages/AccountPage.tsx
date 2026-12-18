@@ -2,7 +2,7 @@ import { Link, NavLink, Outlet, useLocation, useParams } from 'react-router-dom'
 import { ErrorMessage, Loading } from '../components/ErrorMessage';
 import { StatusPill } from '../components/StatusPill';
 import { useAccount } from '../lib/account';
-import { formatDate, plural } from '../lib/format';
+import { formatDate, formatDateTime, plural } from '../lib/format';
 
 export function AccountPage() {
   const { id = '' } = useParams();
@@ -38,7 +38,8 @@ export function AccountPage() {
               {a.portalUrl}
             </a>{' '}
             · created {formatDate(a.createdAt)} · {plural(a.users.active, 'active user')} ·{' '}
-            {plural(a.shipments, 'shipment')}
+            {plural(a.shipmentsLast30Days, 'shipment')} in the last 30 days · last customer sign-in{' '}
+            {a.lastCustomerSignInAt ? formatDateTime(a.lastCustomerSignInAt) : 'never'}
           </p>
         </div>
       </div>
