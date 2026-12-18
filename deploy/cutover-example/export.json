@@ -1,0 +1,71 @@
+{
+  "format": "legacy-portal-export/v1",
+  "exportedAt": "2026-12-18T05:00:00Z",
+  "account": {
+    "name": "Buckeye Appliance Co.",
+    "slug": "buckeye",
+    "accentColor": "#1d4ed8",
+    "timeZone": "America/New_York",
+    "invoicesEnabled": true,
+    "tmsCodes": ["FIRST01"]
+  },
+  "users": [
+    {
+      "email": "jordan.price@buckeye-appliance.example",
+      "name": "Jordan Price",
+      "role": "admin",
+      "passwordHash": "$2b$10$U5p1Z.QDEy.A6lQlOag4zu.YklWNzVkFrIAyUyZ/IIruiWDNGPh.G",
+      "active": true,
+      "lastSignInAt": "2026-12-17T15:00:00Z"
+    },
+    {
+      "email": "casey.nguyen@buckeye-appliance.example",
+      "name": "Casey Nguyen",
+      "role": "user",
+      "passwordHash": "$2a$10$9Ie76yFmsuccNAnmXeZlpenx75rjrAgYQumkQn4t6X7KQBuXtvPHi",
+      "active": true,
+      "lastSignInAt": "2026-12-17T15:00:00Z"
+    },
+    {
+      "email": "morgan.ellis@buckeye-appliance.example",
+      "name": "Morgan Ellis",
+      "role": "user",
+      "passwordHash": "$2y$10$hsrqXPtFuJCozjrH8tHV1OkHHT92xxagmtiOIXzmHvZjeyZuNkVyW",
+      "active": true,
+      "lastSignInAt": "2026-12-17T15:00:00Z"
+    },
+    {
+      "email": "riley.former@buckeye-appliance.example",
+      "name": "Riley Former",
+      "role": "user",
+      "passwordHash": "$2b$10$0T6yTrgFtNQyX4g7wEY.yObwafLvmBhFPo4AO0nNZ7Bl0HOjvxbNq",
+      "active": false,
+      "lastSignInAt": null
+    },
+    {
+      "email": "taylor.new@buckeye-appliance.example",
+      "name": "Taylor New",
+      "role": "user",
+      "passwordHash": null,
+      "active": true,
+      "lastSignInAt": null
+    }
+  ],
+  "alerts": {
+    "PICKED_UP": {
+      "enabled": true,
+      "recipients": ["jordan.price@buckeye-appliance.example", "dispatch@buckeye-appliance.example"]
+    },
+    "LATE": {
+      "enabled": true,
+      "recipients": ["jordan.price@buckeye-appliance.example"]
+    },
+    "DELIVERED": {
+      "enabled": true,
+      "recipients": [
+        "casey.nguyen@buckeye-appliance.example",
+        "receiving@buckeye-appliance.example"
+      ]
+    }
+  }
+}

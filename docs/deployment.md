@@ -172,6 +172,11 @@ SELECT event, status, attempts, recipients, detail, created_at, sent_at
 FROM alert_deliveries WHERE shipment_id = (SELECT id FROM shipments WHERE load_number = '48213');
 ```
 
+### Moving the first customer
+
+See [cutover.md](cutover.md): the export format, the rehearsal on a production copy, the
+move-day steps and the six-month redirect of the old address.
+
 ## Rough monthly cost (us-east-2, on-demand)
 
 Staging is about **$60** (t3.small, db.t4g.micro, ALB, public IPv4 addresses). Production is

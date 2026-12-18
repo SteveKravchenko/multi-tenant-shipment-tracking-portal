@@ -1,5 +1,6 @@
-import { useQuery } from '@tanstack/react-query';
-import { Link, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { ErrorMessage } from '../components/ErrorMessage';
 import { StatusBadge } from '../components/StatusBadge';
 import { api, ApiError } from '../lib/api';
@@ -19,18 +20,30 @@ function Appointment({ start, end, tz }: { start: string | null; end: string | n
 
 export function ShipmentDetailPage() {
   const { id } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const queryClient = useQueryClient();
   const { timeZone: tz } = useBranding();
   const shipment = useQuery({
     queryKey: ['shipment', id],
-    queryFn: () => api<ShipmentDetail>(`/api/shipments/${id}`),
+    queryFn: () => api<ShipmentDetail>(`/api/shipments/${encodeURIComponent(id ?? '')}`),
     retry: (count, err) => !(err instanceof ApiError && err.status === 404) && count < 2,
   });
+  const shipmentId = shipment.data?.id;
   const documents = useQuery({
-    queryKey: ['shipment', id, 'documents'],
-    queryFn: () => api<{ items: DocumentItem[] }>(`/api/shipments/${id}/documents`),
-    enabled: shipment.isSuccess,
+    queryKey: ['shipment', shipmentId, 'documents'],
+    queryFn: () => api<{ items: DocumentItem[] }>(`/api/shipments/${shipmentId}/documents`),
+    enabled: Boolean(shipmentId),
     retry: false,
   });
+
+  // A legacy link (/shipments/<load number>) moves to the shipment's own address.
+  useEffect(() => {
+    if (shipmentId && id !== shipmentId) {
+      queryClient.setQueryData(['shipment', shipmentId], shipment.data);
+      navigate(`/shipments/${shipmentId}${location.search}`, { replace: true });
+    }
+  }, [shipmentId, id, location.search, navigate, queryClient, shipment.data]);
 
   if (shipment.error instanceof ApiError && shipment.error.status === 404) {
     return (

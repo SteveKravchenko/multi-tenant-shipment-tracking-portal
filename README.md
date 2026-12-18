@@ -9,16 +9,16 @@ at `admin.ourportaldomain.com`.
 
 ## Repository layout
 
-| Path               | What it is                                                                    |
-| ------------------ | ----------------------------------------------------------------------------- |
-| `apps/api`         | Express API, TMS sync worker, Prisma schema and migrations                    |
-| `apps/web`         | Customer portal (React + Vite), served on each account's subdomain            |
-| `apps/admin`       | Internal admin dashboard (React + Vite), served on `admin.<base domain>`      |
-| `apps/tms-sandbox` | Stand-in for the TMS REST API, for local development and CI                   |
-| `packages/shared`  | Rules shared by every app: slugs, accent-color contrast, time zones, statuses |
-| `infra/terraform`  | AWS infrastructure: shared, staging and production stacks                     |
-| `deploy`           | Host deploy script (run through SSM) and the container smoke test             |
-| `docs`             | [Plan](docs/PLAN.md), [deployment and operations](docs/deployment.md)         |
+| Path               | What it is                                                                         |
+| ------------------ | ---------------------------------------------------------------------------------- |
+| `apps/api`         | Express API, TMS sync worker, Prisma schema and migrations                         |
+| `apps/web`         | Customer portal (React + Vite), served on each account's subdomain                 |
+| `apps/admin`       | Internal admin dashboard (React + Vite), served on `admin.<base domain>`           |
+| `apps/tms-sandbox` | Stand-in for the TMS REST API, for local development and CI                        |
+| `packages/shared`  | Rules shared by every app: slugs, accent-color contrast, time zones, statuses      |
+| `infra/terraform`  | AWS infrastructure: shared, staging and production stacks                          |
+| `deploy`           | Host deploy script (run through SSM) and the container smoke test                  |
+| `docs`             | [Plan](docs/PLAN.md), [deployment](docs/deployment.md), [cutover](docs/cutover.md) |
 
 ## Run it with Docker
 

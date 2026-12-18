@@ -18,7 +18,8 @@
     "dev": "tsx watch src/server.ts",
     "dev:worker": "tsx watch src/worker.ts",
     "start": "node dist/server.js",
-    "seed:dev": "tsx scripts/seed-dev.ts"
+    "seed:dev": "tsx scripts/seed-dev.ts",
+    "cutover": "tsx scripts/cutover.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1193.0",
