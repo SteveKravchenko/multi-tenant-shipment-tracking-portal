@@ -225,23 +225,42 @@ describe('deactivating and reactivating (acceptance 8)', () => {
 });
 
 describe('account list', () => {
-  it('shows codes, active users and shipment counts, and finds accounts by name, slug or code', async () => {
+  it('shows codes, users, recent shipments and the last sign-in, and finds accounts by name, slug or code', async () => {
     const account = await createAccount({ name: `Initech ${uniq()}` });
     const code = await createCode(account.id);
-    await createUser(account.id, { status: 'ACTIVE' });
+    const lastSignInAt = new Date('2026-12-17T14:30:00.000Z');
+    await createUser(account.id, { status: 'ACTIVE', lastSignInAt });
+    await createUser(account.id, {
+      status: 'ACTIVE',
+      lastSignInAt: new Date('2026-11-02T10:00:00.000Z'),
+    });
     await createUser(account.id, { status: 'INVITED' });
+    await createUser(account.id, { status: 'DEACTIVATED' });
     await createShipment(account.id);
     await createShipment(account.id);
+    await createShipment(account.id, {
+      pickupAppointmentStart: new Date(Date.now() - 45 * 24 * 3600 * 1000),
+    });
 
     for (const q of [account.name.slice(0, 12), account.slug, code.code.toLowerCase()]) {
       const res = await asStaff().get(`/api/accounts?q=${encodeURIComponent(q)}`);
       const item = res.body.items.find((a: { id: string }) => a.id === account.id);
       expect(item, q).toMatchObject({
         codes: [{ code: code.code }],
-        activeUsers: 1,
-        shipments: 2,
+        activeUsers: 2,
+        invitedUsers: 1,
+        shipments: 3,
+        shipmentsLast30Days: 2,
+        lastCustomerSignInAt: lastSignInAt.toISOString(),
       });
     }
+    const detail = await asStaff().get(`/api/accounts/${account.id}`);
+    expect(detail.body).toMatchObject({
+      users: { active: 2, invited: 1, deactivated: 1 },
+      shipments: 3,
+      shipmentsLast30Days: 2,
+      lastCustomerSignInAt: lastSignInAt.toISOString(),
+    });
     const inactive = await asStaff().get('/api/accounts?status=INACTIVE');
     expect(inactive.body.items.every((a: { status: string }) => a.status === 'INACTIVE')).toBe(
       true,
