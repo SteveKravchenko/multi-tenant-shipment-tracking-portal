@@ -102,3 +102,26 @@ export interface HistoryPage {
   page: number;
   pageSize: number;
 }
+
+export interface AlertSetting {
+  event: 'PICKED_UP' | 'LATE' | 'DELIVERED';
+  label: string;
+  description: string;
+  enabled: boolean;
+  recipientUserIds: string[];
+  externalEmails: string[];
+  updatedAt: string | null;
+  updatedBy: string | null;
+}
+
+export interface RecipientOption {
+  id: string;
+  email: string;
+  name: string | null;
+  status: 'ACTIVE' | 'INVITED' | 'DEACTIVATED';
+}
+
+export interface AlertsResponse {
+  items: AlertSetting[];
+  users: RecipientOption[];
+}

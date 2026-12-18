@@ -60,6 +60,7 @@ export function AccountPage() {
         </NavLink>
         <NavLink to="codes">TMS codes ({a.codes.length})</NavLink>
         <NavLink to="users">Users ({a.users.active + a.users.invited})</NavLink>
+        <NavLink to="alerts">Alerts</NavLink>
         <NavLink to="history">History</NavLink>
       </nav>
       <Outlet context={{ account: a }} />

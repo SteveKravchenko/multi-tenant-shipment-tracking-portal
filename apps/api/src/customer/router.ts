@@ -4,6 +4,7 @@ import { LOGO_HEADERS, LOGO_TYPES } from '../branding/logo-service';
 import { apiNotFound, notFound } from '../http/errors';
 import { sameOriginOnly } from '../http/security';
 import { spa } from '../http/spa';
+import { customerAlertRoutes } from './alerts';
 import { customerAuthRoutes } from './auth-routes';
 import { publicBranding } from './branding';
 import { CustomerSessions } from './session';
@@ -43,6 +44,7 @@ export function customerApp(deps: AppDeps): Router {
   r.use(customerAuthRoutes(deps, sessions));
   r.use(customerShipmentRoutes(deps));
   r.use(customerTeamRoutes(deps));
+  r.use(customerAlertRoutes(deps));
 
   r.use('/api', apiNotFound);
   r.use(spa(deps.config.webDistDir, 'customer portal'));

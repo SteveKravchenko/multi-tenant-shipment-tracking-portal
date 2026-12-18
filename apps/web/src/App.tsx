@@ -1,6 +1,7 @@
 import { Link, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { RequireAuth } from './lib/auth';
+import { AlertsPage } from './pages/AlertsPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { SetPasswordPage } from './pages/SetPasswordPage';
 import { ShipmentDetailPage } from './pages/ShipmentDetailPage';
@@ -33,6 +34,14 @@ export function App() {
               <Routes>
                 <Route path="/" element={<ShipmentsPage />} />
                 <Route path="/shipments/:id" element={<ShipmentDetailPage />} />
+                <Route
+                  path="/alerts"
+                  element={
+                    <RequireAuth admin>
+                      <AlertsPage />
+                    </RequireAuth>
+                  }
+                />
                 <Route
                   path="/team"
                   element={
