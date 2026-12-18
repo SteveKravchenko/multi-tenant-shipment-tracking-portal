@@ -11,6 +11,10 @@
 - **Install-script policy.** `allowScripts` in `package.json` names the dependencies that may
   run install scripts (Prisma and esbuild). npm 11, which comes with Node 24, reports any other
   dependency that has one, so a new install script is reviewed before it is approved.
+- **tsup 9 and Vitest 5.** The API bundler and the test runner move to their current major
+  versions. The API bundles are identical to tsup 8's, and every unit and integration test
+  passes unchanged. The npm overrides that pinned tsup's esbuild and Vitest's Vite are no
+  longer needed and are removed, and `@types/node` 24 is the one version across workspaces.
 
 ## 1.0.0 (2026-12-18)
 
@@ -104,7 +108,5 @@ These steps need access this repository does not have, so they are not done yet:
 Dependabot proposed these major versions on its first run. Each needs code changes, so they
 were closed for this release and are left for a planned upgrade:
 
-- **tsup 9 and Vitest 5**, which need Node 22 or later. The move to Node 24 (Unreleased, above)
-  makes them possible.
 - **Prisma 7**: client and CLI together, with its new configuration and driver adapters.
 - **React 19** with `@vitejs/plugin-react` 6 and Vite 7 for the web and admin apps.
