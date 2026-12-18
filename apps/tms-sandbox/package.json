@@ -1,0 +1,28 @@
+{
+  "name": "@portal/tms-sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Stand-in for the TMS REST API (sandbox data, 60 calls/minute) for development, tests and staging.",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "dev": "tsx watch src/main.ts",
+    "start": "tsx src/main.ts",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "express": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.3",
+    "@types/node": "^20.19.0",
+    "supertest": "^7.1.0",
+    "@types/supertest": "^6.0.3",
+    "tsx": "^4.20.0"
+  }
+}
