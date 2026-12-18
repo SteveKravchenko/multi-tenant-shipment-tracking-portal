@@ -9,7 +9,8 @@ set -euo pipefail
 BASE="${BASE:-http://127.0.0.1:8080}"
 PORT="${BASE##*:}"
 jar=$(mktemp)
-trap 'rm -f "$jar"' EXIT
+staff_jar=$(mktemp)
+trap 'rm -f "$jar" "$staff_jar"' EXIT
 
 host() { echo "Host: $1.localhost:$PORT"; }
 status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
@@ -46,6 +47,21 @@ ok "acme user signs in and sees $total shipments synced from the TMS sandbox"
   fail "an acme session must not work at globex"
 [ "$(sign_in globex dana.admin@acme.example)" = 401 ] || fail "acme user signed in at globex"
 ok "acme session and password do not work at globex"
+
+admin_host="Host: admin.localhost:$PORT"
+grep -q '<title>Portal admin</title>' <<<"$(curl -fsS -H "$admin_host" "$BASE/sign-in")" ||
+  fail "admin app not served"
+[ "$(status -H "$admin_host" "$BASE/api/accounts")" = 401 ] || fail "admin API open without sign-in"
+[ "$(status -b "$jar" -H "$admin_host" "$BASE/api/accounts")" = 401 ] ||
+  fail "a customer session must not work on the admin site"
+[ "$(status -c "$staff_jar" -H "$admin_host" -H "Origin: http://admin.localhost:$PORT" \
+  -H 'Content-Type: application/json' -d '{"email":"ops@northbound.example"}' \
+  "$BASE/api/auth/dev-sign-in")" = 200 ] || fail "staff dev sign-in"
+curl -fsS -b "$staff_jar" -H "$admin_host" "$BASE/api/accounts" |
+  jq -e '[.items[].slug] | contains(["acme", "globex"])' >/dev/null || fail "admin account list"
+[ "$(status -b "$staff_jar" -H "$(host acme)" "$BASE/api/accounts")" = 404 ] ||
+  fail "admin API must not exist on a customer portal"
+ok "admin dashboard served; staff sign in there, customers cannot"
 
 grep -qx worker <<<"$(docker compose ps --status running --services)" || fail "worker not running"
 ok "sync worker running"
