@@ -439,3 +439,70 @@ table.shipments {
 .facts dd {
   margin: 0;
 }
+
+/* Team page */
+.team .card {
+  margin-bottom: 1rem;
+}
+.form-row {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+.form-row label {
+  flex: 1;
+  min-width: 12rem;
+  margin: 0;
+}
+.notice {
+  border-radius: var(--radius);
+  padding: 0.7rem 0.9rem;
+  margin: 0 0 1rem;
+  border: 1px solid;
+}
+.notice.ok {
+  background: #f0fdf4;
+  border-color: #bbf7d0;
+  color: #14532d;
+}
+.notice.warn {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #78350f;
+}
+.shipments td.row-actions {
+  text-align: right;
+  white-space: nowrap;
+}
+.row-actions button + button {
+  margin-left: 0.4rem;
+}
+button.danger {
+  background: var(--danger);
+  border-color: var(--danger);
+  color: #fff;
+  font-weight: 600;
+}
+button.danger-outline {
+  color: var(--danger);
+  border-color: #fca5a5;
+}
+.confirm-inline {
+  white-space: normal;
+}
+.badge-user-active {
+  background: #dcfce7;
+  color: #14532d;
+}
+.badge-user-invited {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+.badge-user-deactivated {
+  background: #fee2e2;
+  color: #7f1d1d;
+}
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}

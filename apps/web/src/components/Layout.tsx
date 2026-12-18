@@ -32,6 +32,7 @@ export function Layout({ children }: { children: ReactNode }) {
             <NavLink to="/" end>
               Shipments
             </NavLink>
+            {me?.user.role === 'CUSTOMER_ADMIN' ? <NavLink to="/team">Team</NavLink> : null}
           </nav>
           <div className="user-menu">
             <span className="user-email" title={me?.user.email}>

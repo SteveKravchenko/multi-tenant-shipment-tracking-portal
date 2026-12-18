@@ -6,6 +6,7 @@ import { SetPasswordPage } from './pages/SetPasswordPage';
 import { ShipmentDetailPage } from './pages/ShipmentDetailPage';
 import { ShipmentsPage } from './pages/ShipmentsPage';
 import { SignInPage } from './pages/SignInPage';
+import { TeamPage } from './pages/TeamPage';
 
 function NotFoundPage() {
   return (
@@ -32,6 +33,14 @@ export function App() {
               <Routes>
                 <Route path="/" element={<ShipmentsPage />} />
                 <Route path="/shipments/:id" element={<ShipmentDetailPage />} />
+                <Route
+                  path="/team"
+                  element={
+                    <RequireAuth admin>
+                      <TeamPage />
+                    </RequireAuth>
+                  }
+                />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Layout>
