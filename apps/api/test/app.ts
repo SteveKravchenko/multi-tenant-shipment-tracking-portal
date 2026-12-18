@@ -4,6 +4,7 @@ import { prisma } from '../src/db/prisma';
 import { TenantResolver } from '../src/http/tenant';
 import { BackgroundTasks } from '../src/lib/tasks';
 import { MemoryMailer } from '../src/mail/mailer';
+import { FakeTms } from './fake-tms';
 import { createLogger } from '../src/logger';
 
 export const TEST_BASE_DOMAIN = 'portal.test';
@@ -31,8 +32,9 @@ export function buildTestApp(env: Record<string, string> = {}) {
   const tenants = new TenantResolver(prisma, config.tenantCacheMs);
   const mailer = new MemoryMailer();
   const tasks = new BackgroundTasks(logger);
-  const app = createApp({ config, db: prisma, logger, tenants, mailer, tasks });
-  return { app, config, tenants, mailer, tasks };
+  const tms = new FakeTms();
+  const app = createApp({ config, db: prisma, logger, tenants, mailer, tasks, tms });
+  return { app, config, tenants, mailer, tasks, tms };
 }
 
 export const hostFor = (slug: string) => `${slug}.${TEST_BASE_DOMAIN}`;
