@@ -6,7 +6,7 @@ import {
   type ShipmentStatus,
   type User,
   type UserRole,
-} from '@prisma/client';
+} from '../src/generated/prisma/client';
 import { prisma } from '../src/db/prisma';
 
 /** Unique, slug-safe suffix so test files never collide with each other's rows. */

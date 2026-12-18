@@ -1,4 +1,4 @@
-import { type ShipmentStatus } from '@prisma/client';
+import { type ShipmentStatus } from '../generated/prisma/client';
 
 /**
  * ETA and lateness. This is the portal's existing ETA logic; the multi-tenant work does not

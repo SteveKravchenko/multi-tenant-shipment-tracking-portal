@@ -1,4 +1,4 @@
-import { Prisma, type TmsCode } from '@prisma/client';
+import { Prisma, type TmsCode } from '../generated/prisma/client';
 import { normalizeTmsCode } from '@portal/shared';
 import { type Db } from '../db/prisma';
 import { type Logger } from '../logger';

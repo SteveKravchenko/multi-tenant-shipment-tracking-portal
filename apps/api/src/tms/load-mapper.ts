@@ -1,4 +1,4 @@
-import { type ShipmentStatus } from '@prisma/client';
+import { type ShipmentStatus } from '../generated/prisma/client';
 import { evaluateEta } from './eta';
 import { mapTmsStatus } from './status-mapping';
 import { type TmsLoad } from './types';

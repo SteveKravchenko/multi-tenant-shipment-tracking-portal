@@ -1,4 +1,4 @@
-import { type ShipmentStatus } from '@prisma/client';
+import { type ShipmentStatus } from '../generated/prisma/client';
 
 /**
  * TMS status codes to the statuses customers see. This is the portal's existing mapping;

@@ -15,6 +15,21 @@
   versions. The API bundles are identical to tsup 8's, and every unit and integration test
   passes unchanged. The npm overrides that pinned tsup's esbuild and Vitest's Vite are no
   longer needed and are removed, and `@types/node` 24 is the one version across workspaces.
+- **Prisma 7.** Prisma ORM 7.10.1 talks to PostgreSQL through node-postgres
+  (`@prisma/adapter-pg`) instead of its Rust query engine. The client is generated into
+  `apps/api/src/generated` (not committed) by the scripts that need it and bundled into
+  `dist`. The CLI's settings are in `apps/api/prisma.config.ts`, and the CLI no longer reads
+  `.env` files. Migrations still run with `prisma migrate deploy` from the same image, which
+  grows by about 135 MB because the Prisma 7 CLI also ships Prisma Studio and an embedded
+  database for `prisma dev`.
+- **`sslmode` in `DATABASE_URL`** now means exactly one of three things. `require` is
+  encrypted without checking the certificate, as before; it is what `deploy.sh` writes for
+  RDS. `verify-full` also checks the certificate (give Node the RDS CA bundle with
+  `NODE_EXTRA_CA_CERTS`). No `sslmode` means no TLS, where Prisma 6 tried TLS first, so the
+  cutover rehearsal URL in [docs/cutover.md](docs/cutover.md) now ends in `?sslmode=require`.
+  Any other value stops the app at startup.
+- **Connection pool.** Each process keeps up to 10 connections and a query waits up to
+  10 seconds for one. A connection that fails while idle is logged and replaced.
 
 ## 1.0.0 (2026-12-18)
 
@@ -108,5 +123,4 @@ These steps need access this repository does not have, so they are not done yet:
 Dependabot proposed these major versions on its first run. Each needs code changes, so they
 were closed for this release and are left for a planned upgrade:
 
-- **Prisma 7**: client and CLI together, with its new configuration and driver adapters.
 - **React 19** with `@vitejs/plugin-react` 6 and Vite 7 for the web and admin apps.

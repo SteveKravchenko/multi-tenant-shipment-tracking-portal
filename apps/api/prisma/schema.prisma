@@ -10,14 +10,16 @@
 //   * change history can only be inserted, never edited or deleted (trigger)
 //   * customer requests run as role portal_tenant, filtered by row-level security
 
+// The client is generated into src/generated (not committed) and bundled into dist by tsup.
+// It talks to PostgreSQL through the node-postgres driver adapter (see src/db/prisma.ts).
 generator client {
-  provider      = "prisma-client-js"
-  binaryTargets = ["native", "debian-openssl-3.0.x"]
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
 }
 
+// The connection URL is read from DATABASE_URL in prisma.config.ts.
 datasource db {
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum AccountStatus {

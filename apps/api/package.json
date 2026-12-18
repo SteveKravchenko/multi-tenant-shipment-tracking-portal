@@ -3,29 +3,27 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "prisma": {
-    "schema": "prisma/schema.prisma"
-  },
   "scripts": {
     "generate": "prisma generate",
     "typecheck": "prisma generate && tsc -p tsconfig.json",
     "test": "prisma generate && vitest run --passWithNoTests",
     "test:integration": "prisma generate && vitest run -c vitest.integration.config.ts",
     "db:migrate": "prisma migrate deploy",
-    "db:migrate:dev": "prisma migrate dev",
+    "db:migrate:dev": "prisma migrate dev && prisma generate",
     "test:isolation": "prisma generate && vitest run -c vitest.integration.config.ts test/isolation.int.test.ts src/customer/auth.int.test.ts src/http/tenancy.int.test.ts src/db/database-rules.int.test.ts",
     "build": "prisma generate && tsup",
-    "dev": "tsx watch src/server.ts",
-    "dev:worker": "tsx watch src/worker.ts",
+    "dev": "prisma generate && tsx watch src/server.ts",
+    "dev:worker": "prisma generate && tsx watch src/worker.ts",
     "start": "node dist/server.js",
-    "seed:dev": "tsx scripts/seed-dev.ts",
-    "cutover": "tsx scripts/cutover.ts"
+    "seed:dev": "prisma generate && tsx scripts/seed-dev.ts",
+    "cutover": "prisma generate && tsx scripts/cutover.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1193.0",
     "@aws-sdk/client-sesv2": "^3.1193.0",
     "@portal/shared": "*",
-    "@prisma/client": "6.19.3",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
     "bcryptjs": "^3.0.3",
     "cookie-parser": "^1.4.7",
     "dompurify": "^3.5.1",
@@ -36,7 +34,7 @@
     "jsdom": "^26.1.0",
     "pino": "^9.14.0",
     "pino-http": "^10.5.0",
-    "prisma": "6.19.3",
+    "prisma": "7.10.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

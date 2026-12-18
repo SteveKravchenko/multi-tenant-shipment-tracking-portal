@@ -1,4 +1,4 @@
-import { type Prisma, type TokenPurpose } from '@prisma/client';
+import { type Prisma, type TokenPurpose } from '../generated/prisma/client';
 import { type Config } from '../config';
 import { emailBrandFor, type BrandSource } from '../mail/brand';
 import { type EmailMessage } from '../mail/mailer';

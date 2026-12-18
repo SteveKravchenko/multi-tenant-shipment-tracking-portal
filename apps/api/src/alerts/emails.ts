@@ -1,5 +1,5 @@
 import { ALERT_EVENT_LABELS, formatDateTime } from '@portal/shared';
-import { type AlertEvent, type Shipment } from '@prisma/client';
+import { type AlertEvent, type Shipment } from '../generated/prisma/client';
 import { type EmailMessage } from '../mail/mailer';
 import { type EmailBrand, type EmailContent, renderEmail } from '../mail/templates';
 

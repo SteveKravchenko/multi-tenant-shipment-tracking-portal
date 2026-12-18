@@ -1,5 +1,5 @@
 import { type Request, type RequestHandler, type Response } from 'express';
-import { type User } from '@prisma/client';
+import { type User } from '../generated/prisma/client';
 import { clearCookieOptions, cookieName, sessionCookieOptions } from '../auth/cookies';
 import { hashToken, randomToken } from '../auth/tokens';
 import { type Config } from '../config';

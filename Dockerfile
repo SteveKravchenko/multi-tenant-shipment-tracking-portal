@@ -9,7 +9,8 @@
 ARG NODE_IMAGE=node:24-bookworm-slim
 
 FROM ${NODE_IMAGE} AS base
-# Prisma's query engine links against OpenSSL, which the slim image does not ship.
+# Prisma's schema engine (used by `prisma migrate deploy`) links against OpenSSL, which the slim
+# image does not ship.
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
@@ -64,9 +65,10 @@ COPY --from=prod-deps /app/package.json ./
 COPY --from=prod-deps /app/node_modules node_modules
 COPY --from=prod-deps /app/apps/api/package.json apps/api/
 COPY --from=prod-deps /app/apps/api/node_modules apps/api/node_modules
-# The Prisma client generated from our schema during the build.
-COPY --from=build /app/node_modules/.prisma node_modules/.prisma
+# Schema, migrations and CLI settings for `prisma migrate deploy` (the Prisma client itself
+# is generated into src during the build and bundled into dist).
 COPY --from=build /app/apps/api/prisma apps/api/prisma
+COPY --from=build /app/apps/api/prisma.config.ts apps/api/
 COPY --from=build /app/apps/api/dist apps/api/dist
 COPY --from=build /app/apps/web/dist apps/web/dist
 COPY --from=build /app/apps/admin/dist apps/admin/dist

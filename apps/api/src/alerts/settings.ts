@@ -1,4 +1,4 @@
-import { type AlertEvent, type Prisma } from '@prisma/client';
+import { type AlertEvent, type Prisma } from '../generated/prisma/client';
 import { z } from 'zod';
 import { ALERT_EVENT_LABELS, ALERT_EVENTS, isValidEmail, normalizeEmail } from '@portal/shared';
 import { type Actor, audit } from '../audit';
