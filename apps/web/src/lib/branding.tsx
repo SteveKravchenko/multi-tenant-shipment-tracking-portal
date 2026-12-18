@@ -32,7 +32,7 @@ export function BrandingProvider({ children }: { children: ReactNode }) {
     );
   }
   if (!data) return <div className="page-loading" aria-busy="true" />;
-  return <BrandingContext.Provider value={data}>{children}</BrandingContext.Provider>;
+  return <BrandingContext value={data}>{children}</BrandingContext>;
 }
 
 export function useBranding(): Branding {
