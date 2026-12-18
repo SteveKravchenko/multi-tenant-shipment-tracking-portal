@@ -1,0 +1,20 @@
+aws_region        = "us-east-2"
+base_domain       = "portal.example.com" # portals at <slug>.portal.example.com
+dns_zone_id       = "Z0123456789ABCDEFGHIJ"
+instance_type     = "t3.medium"
+db_instance_class = "db.t4g.small"
+email_domain      = "portal.example.com"
+mail_from         = "Shipment Tracking <no-reply@portal.example.com>"
+alarm_email       = "ops@example.com"
+
+# The first customer's old address keeps working (redirect) until LEGACY_REDIRECT_UNTIL.
+legacy_hostnames = ["tracking.example.com"]
+
+app_config = {
+  COMPANY_NAME          = "Example Freight"
+  SUPPORT_PHONE         = "(614) 555-0100"
+  TMS_BASE_URL          = "https://tms.example.com/api"
+  LEGACY_HOSTS          = "tracking.example.com"
+  LEGACY_REDIRECT_SLUG  = "firstcustomer"
+  LEGACY_REDIRECT_UNTIL = "2027-07-01T00:00:00Z"
+}

@@ -1,0 +1,15 @@
+#!/bin/bash
+# First boot of the app host. Releases are installed later by the deploy workflow
+# (deploy/host/deploy.sh through SSM Run Command).
+set -euxo pipefail
+
+dnf install -y docker jq
+systemctl enable --now docker
+
+install -d -m 0750 /opt/portal
+cat > /opt/portal/host.env <<'HOSTENV'
+PORTAL_ENV=${environment}
+AWS_REGION=${region}
+SSM_PATH=${ssm_path}
+LOG_GROUP=${log_group}
+HOSTENV

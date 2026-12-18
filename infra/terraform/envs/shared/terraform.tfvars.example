@@ -1,0 +1,2 @@
+aws_region        = "us-east-2"
+github_repository = "your-org/multi-tenant-shipment-tracking-portal"
