@@ -33,8 +33,9 @@ export function buildTestApp(env: Record<string, string> = {}) {
   const mailer = new MemoryMailer();
   const tasks = new BackgroundTasks(logger);
   const tms = new FakeTms();
-  const app = createApp({ config, db: prisma, logger, tenants, mailer, tasks, tms });
-  return { app, config, tenants, mailer, tasks, tms };
+  const deps = { config, db: prisma, logger, tenants, mailer, tasks, tms };
+  const app = createApp(deps);
+  return { app, config, tenants, mailer, tasks, tms, deps };
 }
 
 export const hostFor = (slug: string) => `${slug}.${TEST_BASE_DOMAIN}`;

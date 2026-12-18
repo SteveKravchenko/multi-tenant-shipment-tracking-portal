@@ -65,7 +65,10 @@ jobs:
             --to-schema-datamodel prisma/schema.prisma \
             --shadow-database-url postgresql://postgres:postgres@localhost:5432/portal_shadow \
             --exit-code
-      - run: npm run test:integration
+      - name: Tenant isolation suite (acceptance 3, 4 and 5)
+        run: npm run test:isolation -w @portal/api
+      - name: All integration tests
+        run: npm run test:integration
 
   build:
     name: Production build
