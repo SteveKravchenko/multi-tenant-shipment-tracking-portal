@@ -59,12 +59,12 @@ jobs:
       - run: npm ci
       - name: Migrations match the Prisma schema
         working-directory: apps/api
+        env:
+          SHADOW_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/portal_shadow
         run: |
           PGPASSWORD=postgres createdb -h localhost -U postgres portal_shadow
           npx prisma migrate diff --from-migrations prisma/migrations \
-            --to-schema-datamodel prisma/schema.prisma \
-            --shadow-database-url postgresql://postgres:postgres@localhost:5432/portal_shadow \
-            --exit-code
+            --to-schema prisma/schema.prisma --exit-code
       - name: Tenant isolation suite (acceptance 3, 4 and 5)
         run: npm run test:isolation -w @portal/api
       - name: All integration tests

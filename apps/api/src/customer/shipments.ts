@@ -1,4 +1,4 @@
-import { type Prisma, type Shipment, type ShipmentEvent } from '@prisma/client';
+import { type Prisma, type Shipment, type ShipmentEvent } from '../generated/prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import {

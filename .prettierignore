@@ -6,3 +6,4 @@ playwright-report
 test-results
 infra/terraform/**/.terraform
 apps/api/prisma/migrations/**/*.sql
+apps/api/src/generated

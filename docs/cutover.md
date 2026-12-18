@@ -106,7 +106,7 @@ Run the move against copies of both databases, never the real ones:
    script against the copy, from the running image:
 
    ```bash
-   COPY_URL='postgresql://<user>:<password>@<rehearsal endpoint>:5432/portal'
+   COPY_URL='postgresql://<user>:<password>@<rehearsal endpoint>:5432/portal?sslmode=require'
    run() { sudo docker run --rm --env-file /opt/portal/app.env -e DATABASE_URL="$COPY_URL" \
      -v "$PWD:/cutover:ro" "$(cat /opt/portal/current-image)" node dist/cutover.js "$@"; }
    run check  --file /cutover/export.json

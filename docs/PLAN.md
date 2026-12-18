@@ -46,6 +46,7 @@ rehearsal and browser tests; and the Terraform and deploy-script checks.
 | [#31](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/31) | `m3/24-docs-release`       | Operations guide with screenshots, README, release notes, version 1.0.0          |
 | [#32](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/32) | `maint/25-node-24`         | Node 24 LTS runtime (Node 20 is end-of-life) and an npm install-script policy    |
 | [#33](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/33) | `maint/26-tsup-vitest`     | tsup 9 and Vitest 5: same API bundles, same tests, fewer npm overrides           |
+| [#34](https://github.com/SteveKravchenko/multi-tenant-shipment-tracking-portal/pull/34) | `maint/27-prisma-7`        | Prisma 7 with the node-postgres driver adapter; same TLS behaviour on RDS        |
 
 ## Acceptance
 

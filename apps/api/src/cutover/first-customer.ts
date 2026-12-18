@@ -10,7 +10,12 @@ import {
   validateAccentColor,
   validateSlug,
 } from '@portal/shared';
-import { type AlertEvent, type Prisma, type PrismaClient, type UserStatus } from '@prisma/client';
+import {
+  type AlertEvent,
+  type Prisma,
+  type PrismaClient,
+  type UserStatus,
+} from '../generated/prisma/client';
 import { MAX_EXTERNAL_EMAILS } from '../alerts/settings';
 import { type Actor, audit } from '../audit';
 import { type TmsApi } from '../tms/types';

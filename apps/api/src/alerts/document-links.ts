@@ -1,4 +1,4 @@
-import { type Prisma, type PrismaClient } from '@prisma/client';
+import { type Prisma, type PrismaClient } from '../generated/prisma/client';
 import { hashToken, randomToken } from '../auth/tokens';
 
 /** Proof-of-delivery links in "delivered" emails. See the DocumentLink model. */

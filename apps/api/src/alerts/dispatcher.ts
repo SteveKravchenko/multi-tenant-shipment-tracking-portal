@@ -6,7 +6,7 @@ import {
   type Prisma,
   type PrismaClient,
   type Shipment,
-} from '@prisma/client';
+} from '../generated/prisma/client';
 import { normalizeEmail } from '@portal/shared';
 import { type Logger } from 'pino';
 import { type Config } from '../config';

@@ -1,4 +1,4 @@
-import { type Account, Prisma, type User, type UserRole } from '@prisma/client';
+import { type Account, Prisma, type User, type UserRole } from '../generated/prisma/client';
 import { z } from 'zod';
 import { isValidEmail, normalizeEmail } from '@portal/shared';
 import { type Actor, audit } from '../audit';

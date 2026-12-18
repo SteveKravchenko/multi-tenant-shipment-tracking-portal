@@ -11,7 +11,7 @@
  * fails when a customer endpoint is added without being listed here, so new endpoints cannot
  * ship without isolation coverage.
  */
-import { type Account, type Shipment, type User } from '@prisma/client';
+import { type Account, type Shipment, type User } from '../src/generated/prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { adminApp } from '../src/admin/router';
 import { customerApp } from '../src/customer/router';

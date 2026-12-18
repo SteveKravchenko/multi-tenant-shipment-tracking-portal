@@ -1,4 +1,4 @@
-import { type Account, type User } from '@prisma/client';
+import { type Account, type User } from '../generated/prisma/client';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { prisma } from '../db/prisma';
 import { withTenant } from '../db/tenant';

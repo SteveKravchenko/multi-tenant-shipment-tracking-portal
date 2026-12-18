@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import { Router } from 'express';
 import { z } from 'zod';
 import { normalizeTmsCode, TMS_CODE_PATTERN } from '@portal/shared';

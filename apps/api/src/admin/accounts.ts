@@ -1,4 +1,4 @@
-import { type Account, Prisma } from '@prisma/client';
+import { type Account, Prisma } from '../generated/prisma/client';
 import express, { type RequestHandler, Router } from 'express';
 import { z } from 'zod';
 import {

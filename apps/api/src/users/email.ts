@@ -1,4 +1,4 @@
-import { type TokenPurpose } from '@prisma/client';
+import { type TokenPurpose } from '../generated/prisma/client';
 import { type Logger } from 'pino';
 import { type AppDeps } from '../app';
 import { passwordLinkEmail } from '../auth/password-links';
