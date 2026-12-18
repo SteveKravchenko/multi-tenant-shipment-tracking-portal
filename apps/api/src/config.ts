@@ -1,0 +1,113 @@
+import { z } from 'zod';
+
+const bool = z
+  .enum(['true', 'false', '1', '0', 'yes', 'no'])
+  .transform((v) => v === 'true' || v === '1' || v === 'yes');
+
+const csv = z
+  .string()
+  .default('')
+  .transform((v) =>
+    v
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
+  );
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(8080),
+  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  DATABASE_URL: z.string().min(1),
+
+  /** Customer portals live at <slug>.<PORTAL_BASE_DOMAIN>; staff at admin.<PORTAL_BASE_DOMAIN>. */
+  PORTAL_BASE_DOMAIN: z
+    .string()
+    .min(3)
+    .transform((v) => v.toLowerCase().replace(/\.$/, '')),
+  /** Scheme and optional port used when building links (emails, redirects). */
+  PUBLIC_URL_SCHEME: z.enum(['http', 'https']).default('https'),
+  PUBLIC_URL_PORT: z.coerce.number().int().positive().optional(),
+  /** Number of proxy hops in front of the app (1 behind the AWS load balancer). */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).default(0),
+
+  COMPANY_NAME: z.string().default('Our Brokerage'),
+  SUPPORT_PHONE: z.string().default('(614) 555-0100'),
+
+  /** Secure cookies with the __Host- prefix. Must be true in production. */
+  COOKIE_SECURE: bool.optional(),
+  SESSION_IDLE_DAYS: z.coerce.number().positive().default(7),
+  SESSION_ABSOLUTE_DAYS: z.coerce.number().positive().default(30),
+
+  /** Old single-customer address(es) that redirect, path kept, to LEGACY_REDIRECT_SLUG. */
+  LEGACY_HOSTS: csv,
+  LEGACY_REDIRECT_SLUG: z.string().optional(),
+  LEGACY_REDIRECT_UNTIL: z.coerce.date().optional(),
+
+  /** Seconds an account lookup by slug may be cached in memory (0 disables). */
+  TENANT_CACHE_SECONDS: z.coerce.number().min(0).default(10),
+
+  /** Built single-page apps served by the API in production. */
+  WEB_DIST_DIR: z.string().optional(),
+  ADMIN_DIST_DIR: z.string().optional(),
+});
+
+export type Config = ReturnType<typeof loadConfig>;
+
+export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => `${i.path.join('.')}: ${i.message}`).join('; ');
+    throw new Error(`Invalid configuration: ${issues}`);
+  }
+  const c = parsed.data;
+  const isProduction = c.NODE_ENV === 'production';
+  const cookieSecure = c.COOKIE_SECURE ?? isProduction;
+  if (isProduction && !cookieSecure) {
+    throw new Error('COOKIE_SECURE cannot be false in production');
+  }
+  if (isProduction && c.PUBLIC_URL_SCHEME !== 'https') {
+    throw new Error('PUBLIC_URL_SCHEME must be https in production');
+  }
+  if (c.LEGACY_HOSTS.length > 0 && !c.LEGACY_REDIRECT_SLUG) {
+    throw new Error('LEGACY_REDIRECT_SLUG is required when LEGACY_HOSTS is set');
+  }
+
+  const portSuffix = c.PUBLIC_URL_PORT ? `:${c.PUBLIC_URL_PORT}` : '';
+
+  return {
+    env: c.NODE_ENV,
+    isProduction,
+    isTest: c.NODE_ENV === 'test',
+    port: c.PORT,
+    logLevel: c.LOG_LEVEL,
+    databaseUrl: c.DATABASE_URL,
+    baseDomain: c.PORTAL_BASE_DOMAIN,
+    adminHost: `admin.${c.PORTAL_BASE_DOMAIN}`,
+    trustProxyHops: c.TRUST_PROXY_HOPS,
+    companyName: c.COMPANY_NAME,
+    supportPhone: c.SUPPORT_PHONE,
+    cookieSecure,
+    sessionIdleMs: c.SESSION_IDLE_DAYS * 24 * 3600 * 1000,
+    sessionAbsoluteMs: c.SESSION_ABSOLUTE_DAYS * 24 * 3600 * 1000,
+    legacy: {
+      hosts: c.LEGACY_HOSTS,
+      targetSlug: c.LEGACY_REDIRECT_SLUG,
+      until: c.LEGACY_REDIRECT_UNTIL,
+    },
+    tenantCacheMs: c.TENANT_CACHE_SECONDS * 1000,
+    webDistDir: c.WEB_DIST_DIR,
+    adminDistDir: c.ADMIN_DIST_DIR,
+    /** https://acme.ourportaldomain.com */
+    portalOrigin(slug: string): string {
+      return `${c.PUBLIC_URL_SCHEME}://${slug}.${c.PORTAL_BASE_DOMAIN}${portSuffix}`;
+    },
+    adminOrigin(): string {
+      return `${c.PUBLIC_URL_SCHEME}://admin.${c.PORTAL_BASE_DOMAIN}${portSuffix}`;
+    },
+    /** Origin a browser sends for a page served from `host` (host may include a port). */
+    originForHost(host: string): string {
+      return `${c.PUBLIC_URL_SCHEME}://${host}`;
+    },
+  };
+}
