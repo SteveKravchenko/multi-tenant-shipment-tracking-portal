@@ -1,12 +1,13 @@
 # Staging lives on its own domain: a portal slug in production can never collide with it.
-aws_region        = "us-east-2"
-base_domain       = "portal-staging.example.com" # portals at <slug>.portal-staging.example.com
-dns_zone_id       = "Z0123456789ABCDEFGHIJ"      # hosted zone of example.com
-instance_type     = "t3.small"
-db_instance_class = "db.t4g.micro"
-email_domain      = "portal-staging.example.com"
-mail_from         = "Shipment Tracking (staging) <no-reply@portal-staging.example.com>"
-alarm_email       = "ops@example.com"
+aws_region          = "us-east-2"
+base_domain         = "portal-staging.example.com" # portals at <slug>.portal-staging.example.com
+dns_zone_id         = "Z0123456789ABCDEFGHIJ"      # hosted zone of example.com
+instance_type       = "t3.small"
+db_instance_class   = "db.t4g.micro"
+staff_google_domain = "example.com" # staff sign in with Google Workspace accounts of this domain
+email_domain        = "portal-staging.example.com"
+mail_from           = "Shipment Tracking (staging) <no-reply@portal-staging.example.com>"
+alarm_email         = "ops@example.com"
 
 app_config = {
   COMPANY_NAME  = "Example Freight"

@@ -3,19 +3,20 @@
 #   aws ssm put-parameter --overwrite --type SecureString --name /portal/<env>/TMS_API_KEY --value ...
 locals {
   managed_config = {
-    NODE_ENV           = "production"
-    PORTAL_BASE_DOMAIN = var.base_domain
-    PUBLIC_URL_SCHEME  = "https"
-    TRUST_PROXY_HOPS   = "1"
-    COOKIE_SECURE      = "true"
-    STORAGE_DRIVER     = "s3"
-    S3_BUCKET          = aws_s3_bucket.logos.bucket
-    AWS_REGION         = local.region
-    MAIL_FROM          = var.mail_from
-    DB_HOST            = aws_db_instance.this.address
-    DB_PORT            = tostring(aws_db_instance.this.port)
-    DB_NAME            = aws_db_instance.this.db_name
-    DB_SECRET_ARN      = aws_db_instance.this.master_user_secret[0].secret_arn
+    NODE_ENV            = "production"
+    PORTAL_BASE_DOMAIN  = var.base_domain
+    PUBLIC_URL_SCHEME   = "https"
+    TRUST_PROXY_HOPS    = "1"
+    COOKIE_SECURE       = "true"
+    STORAGE_DRIVER      = "s3"
+    S3_BUCKET           = aws_s3_bucket.logos.bucket
+    AWS_REGION          = local.region
+    MAIL_FROM           = var.mail_from
+    STAFF_GOOGLE_DOMAIN = var.staff_google_domain
+    DB_HOST             = aws_db_instance.this.address
+    DB_PORT             = tostring(aws_db_instance.this.port)
+    DB_NAME             = aws_db_instance.this.db_name
+    DB_SECRET_ARN       = aws_db_instance.this.master_user_secret[0].secret_arn
   }
   config = merge(local.managed_config, var.app_config)
 }

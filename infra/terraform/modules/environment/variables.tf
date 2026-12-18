@@ -66,6 +66,11 @@ variable "log_retention_days" {
   default = 30
 }
 
+variable "staff_google_domain" {
+  description = "Company Google Workspace domain; only its accounts can sign in to admin.<base_domain>."
+  type        = string
+}
+
 variable "email_domain" {
   description = "Domain alert and invitation emails are sent from (SES identity, DKIM records added to dns_zone_id)."
   type        = string

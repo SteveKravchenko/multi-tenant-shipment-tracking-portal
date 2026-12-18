@@ -50,14 +50,14 @@ BASE=(NODE_ENV=production PORTAL_BASE_DOMAIN=portal.example.com DB_HOST=db.inter
 echo '{"username":"portal_admin","password":"p@ss/w:rd?#"}' >"$WORK/secret.json"
 
 # 1. A good release: settings rendered, password URL-encoded, DB_* kept out, secrets kept in.
-params "${BASE[@]}" TMS_API_KEY=key-123 GOOGLE_CLIENT_SECRET=CHANGE_ME
+params "${BASE[@]}" TMS_API_KEY=key-123 GOOGLE_CLIENT_ID=gid GOOGLE_CLIENT_SECRET=gsecret SPARE_SECRET=CHANGE_ME
 bash "$HERE/deploy.sh" registry.example/portal:good >"$WORK/out.log" 2>&1 || fail "good deploy failed: $(cat "$WORK/out.log")"
 env_file="$WORK/portal/app.env"
 grep -qx 'DATABASE_URL=postgresql://portal_admin:p%40ss%2Fw%3Ard%3F%23@db.internal:5432/portal?sslmode=require' "$env_file" || fail "DATABASE_URL: $(grep DATABASE_URL "$env_file")"
 grep -qx 'TMS_API_KEY=key-123' "$env_file" || fail "secret missing"
 grep -qx 'COMPANY_NAME=Example Freight Co' "$env_file" || fail "value with spaces"
 grep -q '^DB_' "$env_file" && fail "DB_* settings leaked into the app environment"
-grep -q 'GOOGLE_CLIENT_SECRET' "$env_file" && fail "CHANGE_ME placeholder passed through"
+grep -q 'SPARE_SECRET' "$env_file" && fail "CHANGE_ME placeholder passed through"
 [ "$(stat -c %a "$env_file")" = "600" ] || fail "env file must be private"
 grep -q 'prisma migrate deploy' "$WORK/docker.log" || fail "migrations not run"
 [ "$(cat "$WORK/portal/current-image")" = "registry.example/portal:good" ] || fail "current image not recorded"
@@ -72,7 +72,7 @@ echo "ok - unhealthy release rolled back"
 
 # 3. The TMS key is still the placeholder: refuse before touching containers.
 : >"$WORK/docker.log"
-params "${BASE[@]}" TMS_API_KEY=CHANGE_ME
+params "${BASE[@]}" TMS_API_KEY=CHANGE_ME GOOGLE_CLIENT_ID=gid GOOGLE_CLIENT_SECRET=gsecret
 if out=$(bash "$HERE/deploy.sh" registry.example/portal:good 2>&1); then fail "deployed without TMS key"; fi
 grep -q 'Missing setting /portal/staging/TMS_API_KEY' <<<"$out" || fail "unclear message: $out"
 [ ! -s "$WORK/docker.log" ] || fail "containers touched without settings"

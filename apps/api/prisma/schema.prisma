@@ -362,6 +362,22 @@ model StaffSession {
   @@map("staff_sessions")
 }
 
+/// One Google sign-in attempt: state, nonce and PKCE verifier, bound to the browser that
+/// started it (hash of a random cookie value). Single use, expires after 10 minutes.
+model StaffOauthState {
+  /// SHA-256 of the state parameter sent to Google.
+  id          String   @id
+  bindingHash String   @map("binding_hash")
+  nonce       String
+  verifier    String
+  returnTo    String   @map("return_to")
+  expiresAt   DateTime @map("expires_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@index([expiresAt])
+  @@map("staff_oauth_states")
+}
+
 model SyncRun {
   id            String    @id @default(uuid()) @db.Uuid
   kind          String

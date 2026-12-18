@@ -45,7 +45,7 @@ render_env() {
   echo "DATABASE_URL=postgresql://${user}:${pass}@${host}:${port}/${name}?sslmode=require" >>"$tmp"
 
   local required
-  for required in ${REQUIRED_SETTINGS:-TMS_API_KEY}; do
+  for required in ${REQUIRED_SETTINGS:-TMS_API_KEY GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET}; do
     if ! grep -q "^${required}=" "$tmp"; then
       rm -f "$tmp"
       echo "Missing setting $SSM_PATH/$required (still CHANGE_ME?). Set it with:" >&2

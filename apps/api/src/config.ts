@@ -73,6 +73,22 @@ const schema = z.object({
   AWS_REGION: z.string().default('us-east-2'),
   LOCAL_STORAGE_DIR: z.string().default('.storage'),
 
+  /**
+   * Staff sign in to admin.<base> with Google, limited to the company Workspace domain
+   * (checked on the ID token's hd claim and the email, not only hinted to Google).
+   */
+  GOOGLE_CLIENT_ID: z.string().min(1).optional(),
+  GOOGLE_CLIENT_SECRET: z.string().min(1).optional(),
+  STAFF_GOOGLE_DOMAIN: z
+    .string()
+    .min(3)
+    .transform((v) => v.toLowerCase())
+    .optional(),
+  /** Email-only staff sign-in for local development and automated tests. Never in production. */
+  STAFF_DEV_SIGN_IN: bool.default('false'),
+  STAFF_SESSION_HOURS: z.coerce.number().positive().default(12),
+  STAFF_IDLE_HOURS: z.coerce.number().positive().default(2),
+
   /** Built single-page apps served by the API in production. */
   WEB_DIST_DIR: z.string().optional(),
   ADMIN_DIST_DIR: z.string().optional(),
@@ -104,6 +120,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   if (c.TMS_SYNC_CALLS_PER_MINUTE + c.TMS_WEB_CALLS_PER_MINUTE > 60 && isProduction) {
     throw new Error('TMS_SYNC_CALLS_PER_MINUTE + TMS_WEB_CALLS_PER_MINUTE must not exceed 60');
+  }
+
+  if (isProduction && (!c.GOOGLE_CLIENT_ID || !c.GOOGLE_CLIENT_SECRET || !c.STAFF_GOOGLE_DOMAIN)) {
+    throw new Error(
+      'GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and STAFF_GOOGLE_DOMAIN are required in production',
+    );
+  }
+  if (isProduction && c.STAFF_DEV_SIGN_IN) {
+    throw new Error('STAFF_DEV_SIGN_IN cannot be enabled in production');
   }
 
   if (c.STORAGE_DRIVER === 's3' && !c.S3_BUCKET) {
@@ -154,6 +179,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       localDir: c.LOCAL_STORAGE_DIR,
     },
     awsRegion: c.AWS_REGION,
+    staff: {
+      googleClientId: c.GOOGLE_CLIENT_ID,
+      googleClientSecret: c.GOOGLE_CLIENT_SECRET,
+      /** Company Google Workspace domain; staff emails must be on it. */
+      domain: c.STAFF_GOOGLE_DOMAIN ?? 'example.com',
+      devSignIn: c.STAFF_DEV_SIGN_IN && !isProduction,
+      sessionMs: c.STAFF_SESSION_HOURS * 3600 * 1000,
+      idleMs: c.STAFF_IDLE_HOURS * 3600 * 1000,
+    },
     webDistDir: c.WEB_DIST_DIR,
     adminDistDir: c.ADMIN_DIST_DIR,
     /** https://acme.ourportaldomain.com */

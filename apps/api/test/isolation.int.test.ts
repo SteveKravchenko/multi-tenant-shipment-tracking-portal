@@ -13,12 +13,13 @@
  */
 import { type Account, type Shipment, type User } from '@prisma/client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { adminApp } from '../src/admin/router';
 import { customerApp } from '../src/customer/router';
 import { prisma } from '../src/db/prisma';
 import { withTenant } from '../src/db/tenant';
 import { buildTestApp, hostFor, originFor } from './app';
 import { createAccount, createShipment, createUser, uniq } from './factories';
-import { on, PASSWORD, passwordHash, signIn } from './http';
+import { admin, on, PASSWORD, passwordHash, signIn, staffSignIn } from './http';
 import { listRoutes } from './routes';
 
 afterAll(() => prisma.$disconnect());
@@ -287,6 +288,57 @@ describe('route inventory', () => {
       const m = method.toLowerCase() as 'get' | 'post' | 'patch' | 'put' | 'delete';
       const res = await asA()[m](path).send({});
       expect(res.status, route).toBe(404);
+    }
+  });
+});
+
+/** Admin routes reachable without a staff session: only the sign-in flow itself. */
+const ADMIN_PUBLIC_ROUTES = [
+  'GET /api/auth/google/callback',
+  'GET /api/auth/google/start',
+  'GET /api/auth/options',
+  'POST /api/auth/dev-sign-in',
+  'POST /api/auth/sign-out',
+];
+
+describe('admin site: staff only, and customers never reach it', () => {
+  const routes = listRoutes(adminApp(deps));
+
+  it('knows every admin route (add new routes to this suite)', () => {
+    for (const r of ADMIN_PUBLIC_ROUTES) expect(routes).toContain(r);
+    expect(routes.filter((r) => !ADMIN_PUBLIC_ROUTES.includes(r)).length).toBeGreaterThan(0);
+  });
+
+  it('refuses every other admin route without a staff session, including with a customer session', async () => {
+    const protectedRoutes = routes.filter((r) => !ADMIN_PUBLIC_ROUTES.includes(r));
+    // A customer session value, presented under both cookie names.
+    const customerValue = A.cookie.split('=')[1];
+    for (const route of protectedRoutes) {
+      const [method, path] = concrete(route, A.shipments[0]!);
+      const m = method.toLowerCase() as 'get' | 'post' | 'patch' | 'put' | 'delete';
+      for (const cookie of [undefined, A.cookie, `__Host-portal_staff=${customerValue}`]) {
+        const res = await admin(app, cookie)[m](path).send({});
+        expect(res.status, `${route} with ${cookie ?? 'no cookie'}`).toBe(401);
+      }
+    }
+  });
+
+  it('serves no customer endpoints on the admin host, even to staff', async () => {
+    const staff = await staffSignIn(app, uniq('iso'));
+    for (const path of [
+      '/api/shipments',
+      `/api/shipments/${A.shipments[0]!.id}`,
+      '/api/branding',
+    ]) {
+      expect((await admin(app, staff).get(path)).status, path).toBe(404);
+    }
+  });
+
+  it('ignores a staff session on a customer portal', async () => {
+    const staff = await staffSignIn(app, uniq('iso'));
+    const value = staff.split('=')[1];
+    for (const cookie of [staff, `__Host-portal_session=${value}`]) {
+      expect((await on(app, A.account.slug, cookie).get('/api/shipments')).status).toBe(401);
     }
   });
 });

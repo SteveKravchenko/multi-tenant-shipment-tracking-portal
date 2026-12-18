@@ -79,12 +79,23 @@ and a Route 53 hosted zone for your domain.
    terraform apply
    ```
 
-   Then set the secrets (the deploy refuses to start without `TMS_API_KEY`):
+   Then set the secrets (the deploy refuses to start without them):
 
    ```bash
    aws ssm put-parameter --overwrite --type SecureString \
      --name /portal/staging/TMS_API_KEY --value '...'
+   aws ssm put-parameter --overwrite --type SecureString \
+     --name /portal/staging/GOOGLE_CLIENT_ID --value '...apps.googleusercontent.com'
+   aws ssm put-parameter --overwrite --type SecureString \
+     --name /portal/staging/GOOGLE_CLIENT_SECRET --value '...'
    ```
+
+   **Google sign-in for staff.** In the Google Cloud console of your Workspace organization:
+   set the OAuth consent screen's user type to _Internal_ (only accounts of your Workspace can
+   use it), then create an _OAuth client ID_ of type _Web application_ with the authorized
+   redirect URI `https://admin.<base_domain>/api/auth/google/callback` (one per environment).
+   The app also checks every sign-in itself: the ID token must carry your Workspace domain
+   (`staff_google_domain`) in its `hd` claim, so personal Gmail accounts are refused.
 
 5. **Email.** SES starts in sandbox mode (it only delivers to verified addresses). Request
    production access once for the account and region in the SES console. The DKIM records are

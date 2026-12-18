@@ -15,6 +15,7 @@ import { type TenantResolver } from './http/tenant';
 import { type BackgroundTasks } from './lib/tasks';
 import { type Mailer } from './mail/mailer';
 import { type ObjectStore } from './storage/object-store';
+import { type GoogleSignIn } from './staff/google';
 import { type TmsApi } from './tms/types';
 import './http/types';
 
@@ -28,6 +29,8 @@ export interface AppDeps {
   /** TMS client for on-click work (documents, Check), on the web share of the call budget. */
   tms: TmsApi;
   storage: ObjectStore;
+  /** Google sign-in for staff; null when not configured (development without Google). */
+  google: GoogleSignIn | null;
 }
 
 export function createApp(deps: AppDeps): Express {
