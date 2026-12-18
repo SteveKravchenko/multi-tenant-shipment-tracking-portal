@@ -218,8 +218,35 @@ export function customerShipmentRoutes(deps: AppDeps): Router {
     return s;
   }
 
+  /**
+   * Links bookmarked in the legacy portal (redirected here with their path) carry a load
+   * number or TMS load id instead of our id. They resolve within the signed-in account only.
+   */
+  async function shipmentByReference(accountId: string, ref: string) {
+    if (ref.length > 64) throw notFound('Shipment not found.');
+    const s = await withTenant(accountId, (tx) =>
+      tx.shipment.findFirst({
+        where: { accountId, OR: [{ loadNumber: ref }, { tmsLoadId: ref }] },
+        orderBy: { firstSyncedAt: 'desc' },
+        include: { events: { orderBy: { occurredAt: 'asc' } } },
+      }),
+    );
+    if (!s || s.accountId !== accountId) throw notFound('Shipment not found.');
+    return s;
+  }
+
   r.get('/api/shipments/:id', async (req, res) => {
-    const s = await ownShipment(req.customer!.accountId, String(req.params.id));
+    const ref = String(req.params.id);
+    const accountId = req.customer!.accountId;
+    // Our ids are UUIDs; a TMS load id may look like one too, so fall back to the reference.
+    const s = UUID.test(ref)
+      ? await ownShipment(accountId, ref).catch((err: unknown) => {
+          if (err instanceof HttpError && err.status === 404) {
+            return shipmentByReference(accountId, ref);
+          }
+          throw err;
+        })
+      : await shipmentByReference(accountId, ref);
     res.set('Cache-Control', 'no-store');
     res.json(shipmentDetail(s));
   });
