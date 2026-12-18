@@ -53,6 +53,20 @@ const schema = z.object({
   /** Seconds an account lookup by slug may be cached in memory (0 disables). */
   TENANT_CACHE_SECONDS: z.coerce.number().min(0).default(10),
 
+  /** TMS REST API. Defaults point at the local TMS sandbox outside production. */
+  TMS_BASE_URL: z.string().url().optional(),
+  TMS_API_KEY: z.string().min(1).optional(),
+  /**
+   * The TMS allows 60 calls a minute per key, shared by the sync worker and the web process
+   * (document downloads and the admin Check button). Keep the sum at or below 60.
+   */
+  TMS_SYNC_CALLS_PER_MINUTE: z.coerce.number().int().positive().default(45),
+  TMS_WEB_CALLS_PER_MINUTE: z.coerce.number().int().positive().default(15),
+  SYNC_INTERVAL_MINUTES: z.coerce.number().positive().default(10),
+  SYNC_BACKFILL_DAYS: z.coerce.number().int().positive().default(90),
+  /** Backfill pages per run, so history loading never delays the regular sync for long. */
+  SYNC_BACKFILL_PAGES_PER_RUN: z.coerce.number().int().positive().default(30),
+
   /** Built single-page apps served by the API in production. */
   WEB_DIST_DIR: z.string().optional(),
   ADMIN_DIST_DIR: z.string().optional(),
@@ -77,6 +91,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
   }
   if (c.LEGACY_HOSTS.length > 0 && !c.LEGACY_REDIRECT_SLUG) {
     throw new Error('LEGACY_REDIRECT_SLUG is required when LEGACY_HOSTS is set');
+  }
+
+  if (isProduction && (!c.TMS_BASE_URL || !c.TMS_API_KEY)) {
+    throw new Error('TMS_BASE_URL and TMS_API_KEY are required in production');
+  }
+  if (c.TMS_SYNC_CALLS_PER_MINUTE + c.TMS_WEB_CALLS_PER_MINUTE > 60 && isProduction) {
+    throw new Error('TMS_SYNC_CALLS_PER_MINUTE + TMS_WEB_CALLS_PER_MINUTE must not exceed 60');
   }
 
   const portSuffix = c.PUBLIC_URL_PORT ? `:${c.PUBLIC_URL_PORT}` : '';
@@ -105,6 +126,17 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
     resetTokenMs: c.RESET_TOKEN_HOURS * 3600 * 1000,
     inviteTokenMs: c.INVITE_TOKEN_HOURS * 3600 * 1000,
     rateLimitEnabled: c.RATE_LIMIT_ENABLED,
+    tms: {
+      baseUrl: c.TMS_BASE_URL ?? 'http://localhost:4010',
+      apiKey: c.TMS_API_KEY ?? 'sandbox-key',
+      syncCallsPerMinute: c.TMS_SYNC_CALLS_PER_MINUTE,
+      webCallsPerMinute: c.TMS_WEB_CALLS_PER_MINUTE,
+    },
+    sync: {
+      intervalMs: c.SYNC_INTERVAL_MINUTES * 60_000,
+      backfillDays: c.SYNC_BACKFILL_DAYS,
+      backfillPagesPerRun: c.SYNC_BACKFILL_PAGES_PER_RUN,
+    },
     webDistDir: c.WEB_DIST_DIR,
     adminDistDir: c.ADMIN_DIST_DIR,
     /** https://acme.ourportaldomain.com */

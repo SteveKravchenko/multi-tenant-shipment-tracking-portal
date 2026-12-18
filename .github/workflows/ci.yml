@@ -57,6 +57,14 @@ jobs:
           node-version: 20
           cache: npm
       - run: npm ci
+      - name: Migrations match the Prisma schema
+        working-directory: apps/api
+        run: |
+          PGPASSWORD=postgres createdb -h localhost -U postgres portal_shadow
+          npx prisma migrate diff --from-migrations prisma/migrations \
+            --to-schema-datamodel prisma/schema.prisma \
+            --shadow-database-url postgresql://postgres:postgres@localhost:5432/portal_shadow \
+            --exit-code
       - run: npm run test:integration
 
   build:

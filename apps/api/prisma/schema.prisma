@@ -246,6 +246,8 @@ model Shipment {
   deliveredAt              DateTime?      @map("delivered_at")
   eta                      DateTime?
   isLate                   Boolean        @default(false) @map("is_late")
+  /// When the load was first flagged late (drives the once-per-load "running late" email).
+  lateFlaggedAt            DateTime?      @map("late_flagged_at")
   lastLocationCity         String?        @map("last_location_city")
   lastLocationState        String?        @map("last_location_state")
   lastLocationAt           DateTime?      @map("last_location_at")
@@ -372,4 +374,13 @@ model SyncRun {
 
   @@index([startedAt(sort: Desc)])
   @@map("sync_runs")
+}
+
+/// Single-holder leases so that only one sync job runs at a time across containers.
+model JobLease {
+  name      String   @id
+  holder    String
+  expiresAt DateTime @map("expires_at")
+
+  @@map("job_leases")
 }
