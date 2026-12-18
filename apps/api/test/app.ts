@@ -2,6 +2,8 @@ import { createApp } from '../src/app';
 import { loadConfig } from '../src/config';
 import { prisma } from '../src/db/prisma';
 import { TenantResolver } from '../src/http/tenant';
+import { BackgroundTasks } from '../src/lib/tasks';
+import { MemoryMailer } from '../src/mail/mailer';
 import { createLogger } from '../src/logger';
 
 export const TEST_BASE_DOMAIN = 'portal.test';
@@ -18,6 +20,7 @@ export function testConfig(env: Record<string, string> = {}) {
     LOG_LEVEL: 'silent',
     SUPPORT_PHONE: '(614) 555-0100',
     COMPANY_NAME: 'Buckeye Freight',
+    RATE_LIMIT_ENABLED: 'false',
     ...env,
   });
 }
@@ -26,8 +29,10 @@ export function buildTestApp(env: Record<string, string> = {}) {
   const config = testConfig(env);
   const logger = createLogger(config.logLevel);
   const tenants = new TenantResolver(prisma, config.tenantCacheMs);
-  const app = createApp({ config, db: prisma, logger, tenants });
-  return { app, config, tenants };
+  const mailer = new MemoryMailer();
+  const tasks = new BackgroundTasks(logger);
+  const app = createApp({ config, db: prisma, logger, tenants, mailer, tasks });
+  return { app, config, tenants, mailer, tasks };
 }
 
 export const hostFor = (slug: string) => `${slug}.${TEST_BASE_DOMAIN}`;

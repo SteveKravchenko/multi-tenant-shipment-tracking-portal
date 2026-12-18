@@ -12,6 +12,8 @@ import { classifyHost } from './http/host';
 import { sendPortalNotFound } from './http/not-found-page';
 import { securityHeaders } from './http/security';
 import { type TenantResolver } from './http/tenant';
+import { type BackgroundTasks } from './lib/tasks';
+import { type Mailer } from './mail/mailer';
 import './http/types';
 
 export interface AppDeps {
@@ -19,6 +21,8 @@ export interface AppDeps {
   db: Db;
   logger: Logger;
   tenants: TenantResolver;
+  mailer: Mailer;
+  tasks: BackgroundTasks;
 }
 
 export function createApp(deps: AppDeps): Express {

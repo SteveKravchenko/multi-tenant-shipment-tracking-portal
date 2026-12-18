@@ -3,7 +3,9 @@ import { type AppDeps } from '../app';
 import { apiNotFound } from '../http/errors';
 import { sameOriginOnly } from '../http/security';
 import { spa } from '../http/spa';
+import { customerAuthRoutes } from './auth-routes';
 import { publicBranding } from './branding';
+import { CustomerSessions } from './session';
 
 /**
  * Everything served on a customer portal host (<slug>.<base>). Mounted only after the
@@ -18,6 +20,10 @@ export function customerApp(deps: AppDeps): Router {
     res.set('Cache-Control', 'no-cache');
     res.json(publicBranding(req.tenant!));
   });
+
+  const sessions = new CustomerSessions(deps.config);
+  r.use('/api', sessions.middleware());
+  r.use(customerAuthRoutes(deps, sessions));
 
   r.use('/api', apiNotFound);
   r.use(spa(deps.config.webDistDir, 'customer portal'));
