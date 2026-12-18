@@ -44,6 +44,12 @@ const schema = z.object({
   LEGACY_REDIRECT_SLUG: z.string().optional(),
   LEGACY_REDIRECT_UNTIL: z.coerce.date().optional(),
 
+  /** Password-reset links expire after this many hours; invitations after 72. */
+  RESET_TOKEN_HOURS: z.coerce.number().positive().default(2),
+  INVITE_TOKEN_HOURS: z.coerce.number().positive().default(72),
+  /** Sign-in and reset throttling. Disabled only in tests that do not exercise it. */
+  RATE_LIMIT_ENABLED: bool.default('true'),
+
   /** Seconds an account lookup by slug may be cached in memory (0 disables). */
   TENANT_CACHE_SECONDS: z.coerce.number().min(0).default(10),
 
@@ -96,6 +102,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env) {
       until: c.LEGACY_REDIRECT_UNTIL,
     },
     tenantCacheMs: c.TENANT_CACHE_SECONDS * 1000,
+    resetTokenMs: c.RESET_TOKEN_HOURS * 3600 * 1000,
+    inviteTokenMs: c.INVITE_TOKEN_HOURS * 3600 * 1000,
+    rateLimitEnabled: c.RATE_LIMIT_ENABLED,
     webDistDir: c.WEB_DIST_DIR,
     adminDistDir: c.ADMIN_DIST_DIR,
     /** https://acme.ourportaldomain.com */

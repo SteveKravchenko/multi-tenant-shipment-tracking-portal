@@ -2,6 +2,8 @@ import { createApp } from './app';
 import { loadConfig } from './config';
 import { prisma } from './db/prisma';
 import { TenantResolver } from './http/tenant';
+import { BackgroundTasks } from './lib/tasks';
+import { LogMailer } from './mail/mailer';
 import { createLogger } from './logger';
 
 const config = loadConfig();
@@ -12,6 +14,8 @@ const app = createApp({
   db: prisma,
   logger,
   tenants: new TenantResolver(prisma, config.tenantCacheMs),
+  mailer: new LogMailer((obj, msg) => logger.info(obj, msg)),
+  tasks: new BackgroundTasks(logger),
 });
 
 const server = app.listen(config.port, () => {
