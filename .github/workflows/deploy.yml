@@ -69,10 +69,10 @@ jobs:
       SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
       ECR: ${{ vars.ECR_REPOSITORY_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ env.SHA }}
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_STAGING }}
           aws-region: ${{ vars.AWS_REGION }}
@@ -114,8 +114,8 @@ jobs:
       SHA: ${{ inputs.image_tag || github.sha }}
       ECR: ${{ vars.ECR_REPOSITORY_URL }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: aws-actions/configure-aws-credentials@v4
+      - uses: actions/checkout@v7
+      - uses: aws-actions/configure-aws-credentials@v5
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_PRODUCTION }}
           aws-region: ${{ vars.AWS_REGION }}
